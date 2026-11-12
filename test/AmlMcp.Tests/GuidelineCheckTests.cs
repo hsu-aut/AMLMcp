@@ -141,4 +141,221 @@ public sealed class GuidelineCheckTests
                 <RoleClass Name="Roboter" ID="r-1" />
               </RoleClassLib>
             """)));
+
+    // ------------------------------------------------------------------ attributes and units
+
+    /// <summary>An attribute type library that breaks none of the rules, as the baseline to perturb.</summary>
+    private static AmlModel Types(string attributeType) => Model($"""
+          <AttributeTypeLib Name="HSPF_MasterClass_AttributeTypeLib">
+            <Description>Attribute types of the master class library.</Description>
+            <Version>1.0.0</Version>
+        {attributeType}
+          </AttributeTypeLib>
+        """);
+
+    private const string CleanType = """
+            <AttributeType Name="speedValue" ID="at-1" AttributeDataType="xs:double" Unit="m/s">
+              <Description>How fast it moves.</Description>
+              <RefSemantic CorrespondingAttributePath="eClass:0173-1#02-AAO677#002" />
+            </AttributeType>
+        """;
+
+    [Fact]
+    public void A_clean_attribute_type_is_no_finding()
+        => Assert.Empty(GuidelineCheck.AttributeRules(Types(CleanType)));
+
+    [Theory]
+    [InlineData("xs:double", true)]
+    [InlineData("xsd:int", true)]
+    [InlineData("double", false)]
+    [InlineData("xs:number", false)]
+    [InlineData("xs:positiveInteger", true)]
+    public void A_data_type_is_one_of_the_xsd_built_ins(string value, bool ok)
+        => Assert.Equal(ok, GuidelineCheck.IsBuiltInDataType(value));
+
+    [Fact]
+    public void A_data_type_the_schema_does_not_know_is_a_finding()
+    {
+        var m = Types("""
+                <AttributeType Name="speedValue" ID="at-1" AttributeDataType="double" Unit="m/s">
+                  <Description>How fast it moves.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_NKA_02", finding.Rule);
+        Assert.Contains("double", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_unit_with_a_superscript_is_a_finding()
+    {
+        var m = Types("""
+                <AttributeType Name="area" ID="at-1" AttributeDataType="xs:double" Unit="m²">
+                  <Description>How large it is.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_NKA_03", finding.Rule);
+        Assert.Contains("m^2", finding.Expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_composite_unit_with_two_slashes_wants_parentheses()
+    {
+        var m = Types("""
+                <AttributeType Name="rate" ID="at-1" AttributeDataType="xs:double" Unit="kg/m/s">
+                  <Description>How much per what.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_NKA_04", finding.Rule);
+    }
+
+    [Fact]
+    public void An_attribute_type_without_a_semantic_reference_is_a_recommendation()
+    {
+        var m = Types("""
+                <AttributeType Name="speedValue" ID="at-1" AttributeDataType="xs:double" Unit="m/s">
+                  <Description>How fast it moves.</Description>
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_AE_ME_01", finding.Rule);
+        Assert.Equal(RulePriority.Recommendation, GuidelineRules.ById(finding.Rule).Priority);
+    }
+
+    [Fact]
+    public void An_attribute_type_without_a_description_says_what_is_missing()
+    {
+        var m = Types("""
+                <AttributeType Name="speedValue" ID="at-1" Unit="m/s">
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m).Where(f => f.Rule == "A_AE_ME_03"));
+        Assert.Contains("Description", finding.Problem, StringComparison.Ordinal);
+        Assert.Contains("AttributeDataType", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_untyped_attribute_in_a_role_class_is_a_mandatory_finding()
+    {
+        var m = Model("""
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+                <Description>Roles.</Description>
+                <Version>1.0.0</Version>
+                <RoleClass Name="Roboter" ID="r-1">
+                  <Attribute Name="speedValue" AttributeDataType="xs:double" Unit="m/s" />
+                </RoleClass>
+              </RoleClassLib>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_AE_ME_02", finding.Rule);
+        Assert.Equal(RulePriority.Mandatory, GuidelineRules.ById(finding.Rule).Priority);
+        Assert.Contains("speedValue", finding.Where, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_attribute_in_an_instance_needs_no_attribute_type()
+        => Assert.Empty(GuidelineCheck.AttributeRules(Model("""
+              <InstanceHierarchy Name="Plant" ID="ih-1">
+                <InternalElement Name="Station1" ID="e-1">
+                  <Attribute Name="speedValue" AttributeDataType="xs:double" Unit="m/s" />
+                </InternalElement>
+              </InstanceHierarchy>
+            """)));
+
+    [Fact]
+    public void A_string_attribute_with_a_unit_is_a_finding()
+    {
+        var m = Types("""
+                <AttributeType Name="vendorName" ID="at-1" AttributeDataType="xs:string" Unit="m">
+                  <Description>Who built it.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_AE_ME_04", finding.Rule);
+        Assert.Contains("empty", finding.Expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_numeric_attribute_without_a_unit_is_a_finding()
+    {
+        var m = Types("""
+                <AttributeType Name="speedValue" ID="at-1" AttributeDataType="xs:double">
+                  <Description>How fast it moves.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_AE_ME_04", finding.Rule);
+    }
+
+    [Fact]
+    public void The_marker_ilb_counts_as_a_unit()
+        => Assert.Empty(GuidelineCheck.AttributeRules(Types("""
+                <AttributeType Name="speedValue" ID="at-1" AttributeDataType="xs:double" Unit="ilb">
+                  <Description>How fast it moves.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                </AttributeType>
+            """)));
+
+    [Fact]
+    public void A_structured_attribute_leaves_its_unit_empty()
+        => Assert.Empty(GuidelineCheck.AttributeRules(Types("""
+                <AttributeType Name="position" ID="at-1">
+                  <Description>Where it is.</Description>
+                  <RefSemantic CorrespondingAttributePath="x" />
+                  <Attribute Name="x" ID="at-2" AttributeDataType="xs:double" Unit="m">
+                    <Description>Across.</Description>
+                    <RefSemantic CorrespondingAttributePath="x" />
+                  </Attribute>
+                </AttributeType>
+            """)));
+
+    [Fact]
+    public void A_library_without_a_description_is_a_recommendation()
+    {
+        var m = Model("""
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+                <Version>1.0.0</Version>
+              </RoleClassLib>
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
+        Assert.Equal("A_AE_ME_05", finding.Rule);
+        Assert.Contains("Description", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Ninety_untyped_attributes_are_ninety_findings()
+    {
+        var attributes = string.Join("\n", Enumerable.Range(1, 90)
+            .Select(i => $"""      <Attribute Name="value{i}" AttributeDataType="xs:double" Unit="m" />"""));
+        var m = Model($"""
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+                <Description>Roles.</Description>
+                <Version>1.0.0</Version>
+                <RoleClass Name="Roboter" ID="r-1">
+            {attributes}
+                </RoleClass>
+              </RoleClassLib>
+            """);
+
+        var findings = GuidelineCheck.AttributeRules(m).ToList();
+        Assert.Equal(90, findings.Count);
+        Assert.All(findings, f => Assert.Equal("A_AE_ME_02", f.Rule));
+    }
 }

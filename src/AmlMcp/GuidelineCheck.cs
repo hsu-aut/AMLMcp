@@ -88,6 +88,139 @@ public static class GuidelineCheck
                 "major.minor.patch, with an optional pre-release tag such as 1.0.0-alpha0.1");
     }
 
+    /// <summary>The 44 built-in datatypes of XML Schema Part 2, which A_NKA_02 points at.</summary>
+    private static readonly HashSet<string> BuiltInDataTypes = new(StringComparer.Ordinal)
+    {
+        "string", "boolean", "decimal", "float", "double", "duration", "dateTime", "time", "date",
+        "gYearMonth", "gYear", "gMonthDay", "gDay", "gMonth", "hexBinary", "base64Binary", "anyURI",
+        "QName", "NOTATION", "normalizedString", "token", "language", "NMTOKEN", "NMTOKENS", "Name",
+        "NCName", "ID", "IDREF", "IDREFS", "ENTITY", "ENTITIES", "integer", "nonPositiveInteger",
+        "negativeInteger", "long", "int", "short", "byte", "nonNegativeInteger", "unsignedLong",
+        "unsignedInt", "unsignedShort", "unsignedByte", "positiveInteger",
+    };
+
+    /// <summary>The ones A_AE_ME_04 calls numeric, which are the ones that want a unit.</summary>
+    private static readonly HashSet<string> NumericDataTypes = new(StringComparer.Ordinal)
+    {
+        "decimal", "float", "double", "integer", "nonPositiveInteger", "negativeInteger", "long",
+        "int", "short", "byte", "nonNegativeInteger", "unsignedLong", "unsignedInt", "unsignedShort",
+        "unsignedByte", "positiveInteger",
+    };
+
+    /// <summary>
+    /// A data type names a built-in of XML Schema and carries a prefix. Which prefix is bound to
+    /// the XSD namespace is the document's business, so xs: and xsd: are both fine; what has to be
+    /// right is the name behind it.
+    /// </summary>
+    public static bool IsBuiltInDataType(string value)
+    {
+        var colon = value.IndexOf(':');
+        return colon > 0 && BuiltInDataTypes.Contains(value[(colon + 1)..]);
+    }
+
+    private static bool IsNumeric(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var colon = value.IndexOf(':');
+        return NumericDataTypes.Contains(colon > 0 ? value[(colon + 1)..] : value);
+    }
+
+    /// <summary>
+    /// A_NKA_02, A_NKA_03, A_NKA_04, A_AE_ME_01 to A_AE_ME_05: what an attribute, an attribute type
+    /// and a library carry besides their name.
+    /// </summary>
+    internal static IEnumerable<Finding> AttributeRules(AmlModel m)
+    {
+        foreach (var library in GuidelineNames.Libraries(m))
+        {
+            // A_AE_ME_05 asks for a Description and a Version. A_V_01 already states the Version,
+            // and saying the same thing under two rules would double the noise without adding one
+            // fact, so this one reports the Description.
+            if (string.IsNullOrWhiteSpace(library.Elements(C + "Description").FirstOrDefault()?.Value))
+                yield return new Finding("A_AE_ME_05", AmlModel.NameOf(library),
+                    "the library carries no Description",
+                    "a Description element, in English for a library meant to be published");
+        }
+
+        foreach (var attribute in m.Root.Descendants()
+                     .Where(e => e.Name.LocalName is "Attribute" or "AttributeType"))
+        {
+            var where = GuidelineNames.Where(attribute);
+            var isType = attribute.Name.LocalName == "AttributeType";
+            var dataType = (string?)attribute.Attribute("AttributeDataType");
+            var unit = (string?)attribute.Attribute("Unit");
+            var structured = attribute.Elements(C + "Attribute").Any();
+
+            if (!string.IsNullOrWhiteSpace(dataType) && !IsBuiltInDataType(dataType))
+                yield return new Finding("A_NKA_02", where,
+                    $"the data type reads '{dataType}'",
+                    "one of the XML Schema built-in datatypes with its prefix, such as xs:double");
+
+            if (!string.IsNullOrWhiteSpace(unit))
+            {
+                if (unit.Any(IsSuperscript))
+                    yield return new Finding("A_NKA_03", where,
+                        $"the unit '{unit}' uses a superscript character",
+                        "the exponent written out, such as m^2 instead of m²");
+                else if (unit.Count(c => c == '/') > 1 && !unit.Contains('('))
+                    yield return new Finding("A_NKA_04", where,
+                        $"the unit '{unit}' divides twice without saying in which order",
+                        "parentheses around the denominator, such as kg/(m*s)");
+            }
+
+            if (isType)
+            {
+                if (!attribute.Elements(C + "RefSemantic").Any())
+                    yield return new Finding("A_AE_ME_01", where,
+                        "the attribute type refers to no dictionary or standard",
+                        "a RefSemantic pointing at the definition the type comes from, where one exists");
+
+                // The unit belongs to A_AE_ME_04, which knows when a unit is wrong rather than
+                // missing; asking for one here would contradict it for every string attribute.
+                var missing = new List<string>();
+                if (string.IsNullOrWhiteSpace(attribute.Elements(C + "Description").FirstOrDefault()?.Value))
+                    missing.Add("Description");
+                if (string.IsNullOrWhiteSpace(dataType) && !structured)
+                    missing.Add("AttributeDataType");
+                if (missing.Count > 0)
+                    yield return new Finding("A_AE_ME_03", where,
+                        "the attribute type carries no " + string.Join(" and no ", missing),
+                        "a Description and a data type on every attribute type");
+            }
+
+            if (structured || IsStringType(dataType))
+            {
+                if (!string.IsNullOrWhiteSpace(unit))
+                    yield return new Finding("A_AE_ME_04", where,
+                        $"a {(structured ? "structured" : "string")} attribute carries the unit '{unit}'",
+                        "the unit left empty, since it cannot be evaluated here");
+            }
+            else if (IsNumeric(dataType) && string.IsNullOrWhiteSpace(unit))
+            {
+                yield return new Finding("A_AE_ME_04", where,
+                    $"the numeric attribute '{AmlModel.NameOf(attribute)}' carries no unit",
+                    "a unit, or the marker ilb when it is left blank on purpose");
+            }
+
+            // A_AE_ME_02 is about the classes a library publishes; an attribute on an instance
+            // inherits its type from the class it came from.
+            if (!isType && AmlModel.IsInClassLibrary(attribute)
+                && attribute.Ancestors().FirstOrDefault(a => a.Name.LocalName is "RoleClass" or "InterfaceClass") is not null
+                && string.IsNullOrWhiteSpace((string?)attribute.Attribute("RefAttributeType")))
+                yield return new Finding("A_AE_ME_02", where,
+                    "the attribute is not derived from an attribute type",
+                    "RefAttributeType pointing at an attribute type in an attribute type library");
+        }
+    }
+
+    private static bool IsStringType(string? dataType) =>
+        !string.IsNullOrWhiteSpace(dataType)
+        && dataType[(dataType.IndexOf(':') + 1)..] is "string" or "normalizedString" or "token";
+
+    /// <summary>The superscript characters A_NKA_03 asks a unit to spell out.</summary>
+    private static bool IsSuperscript(char c) =>
+        c is '²' or '³' or '¹' or (>= '⁰' and <= '₟');
+
     /// <summary>A_S_02: a class inside a class says which class it builds on.</summary>
     internal static IEnumerable<Finding> Structure(AmlModel m)
     {
