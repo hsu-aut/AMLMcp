@@ -39,7 +39,7 @@ public static class CaexWriter
             document.Add(new XElement(C + "Description", spec.Description));
 
         document.Add(new XElement(C + "SuperiorStandardVersion", "AutomationML 2.10"));
-        document.Add(WriterInformation());
+        document.Add(WriterInformation(spec.Origin));
 
         foreach (var external in spec.ExternalLibraries ?? Array.Empty<ExternalLibrarySpec>())
             document.Add(new XElement(C + "ExternalReference",
@@ -194,15 +194,24 @@ public static class CaexWriter
         if (!AmlModel.TryClassKind(spec.Kind, out var kind))
             throw new ArgumentException($"Unknown library kind '{spec.Kind}'.", nameof(spec));
 
-        var library = new XElement(C + kind + "Lib", new XAttribute("Name", spec.Name));
+        // A library, a class and an attribute type carry an ID of their own, which references by
+        // ID instead of by path depend on. It comes from the name, as every other ID here does.
+        var library = new XElement(C + kind + "Lib",
+            new XAttribute("Name", spec.Name),
+            new XAttribute("ID", SpecIds.IdFor(SpecIds.KeyOf(spec.Name, "library"))));
+        if (!string.IsNullOrWhiteSpace(spec.Description))
+            library.Add(new XElement(C + "Description", spec.Description));
+        if (!string.IsNullOrWhiteSpace(spec.Version))
+            library.Add(new XElement(C + "Version", spec.Version));
         foreach (var cls in spec.Classes ?? Array.Empty<ClassSpec>())
-            library.Add(Class(cls, kind));
+            library.Add(Class(cls, kind, spec.Name));
         return library;
     }
 
-    private static XElement Class(ClassSpec spec, string kind)
+    private static XElement Class(ClassSpec spec, string kind, string library)
     {
-        var cls = new XElement(C + kind, new XAttribute("Name", spec.Name));
+        var cls = new XElement(C + kind, new XAttribute("Name", spec.Name),
+            new XAttribute("ID", SpecIds.IdFor(SpecIds.KeyOf(library, spec.Name, "class"))));
         // An attribute type has to say what it holds; the others carry no data type.
         if (kind == "AttributeType") cls.Add(new XAttribute("AttributeDataType", "xs:string"));
         // An attribute type derives through RefAttributeType; the schema gives it no
@@ -211,6 +220,8 @@ public static class CaexWriter
             cls.Add(new XAttribute(kind == "AttributeType" ? "RefAttributeType" : "RefBaseClassPath", spec.BaseClass!));
         if (!string.IsNullOrWhiteSpace(spec.Description))
             cls.Add(new XElement(C + "Description", spec.Description));
+        if (!string.IsNullOrWhiteSpace(spec.Version))
+            cls.Add(new XElement(C + "Version", spec.Version));
         foreach (var attribute in spec.Attributes ?? Array.Empty<AttributeSpec>())
             cls.Add(Attribute(attribute));
         foreach (var @interface in spec.Interfaces ?? Array.Empty<InterfaceSpec>())
@@ -245,6 +256,12 @@ public static class CaexWriter
             return attribute;
         }
 
+        // An attribute of a role or interface class is derived from an attribute type; the data
+        // type goes with it, and both are named by whoever describes the document.
+        if (!string.IsNullOrWhiteSpace(spec.DataType))
+            attribute.Add(new XAttribute("AttributeDataType", spec.DataType!));
+        if (!string.IsNullOrWhiteSpace(spec.Type))
+            attribute.Add(new XAttribute("RefAttributeType", spec.Type!));
         if (!string.IsNullOrWhiteSpace(spec.Unit)) attribute.Add(new XAttribute("Unit", spec.Unit!));
         if (spec.DefaultValue is not null) attribute.Add(new XElement(C + "DefaultValue", spec.DefaultValue));
         if (spec.Value is not null) attribute.Add(new XElement(C + "Value", spec.Value));
@@ -292,12 +309,24 @@ public static class CaexWriter
     /// Who wrote the document. SourceDocumentInformationType has no Writer attributes: the
     /// Origin family and the timestamp are all it allows, and all four of these are required.
     /// </summary>
-    private static XElement WriterInformation() => new(C + "SourceDocumentInformation",
-        new XAttribute("OriginName", "aml-mcp"),
-        new XAttribute("OriginID", "aml-mcp"),
-        new XAttribute("OriginVersion", Version()),
-        new XAttribute("OriginVendor", "AutomationML MCP server"),
-        new XAttribute("LastWritingDateTime", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")));
+    private static XElement WriterInformation(OriginSpec? origin = null)
+    {
+        var information = new XElement(C + "SourceDocumentInformation",
+            new XAttribute("OriginName", Or(origin?.Name, "aml-mcp")),
+            new XAttribute("OriginID", Or(origin?.Id, "aml-mcp")),
+            new XAttribute("OriginVersion", Or(origin?.Version, Version())),
+            new XAttribute("OriginVendor", Or(origin?.Vendor, "AutomationML MCP server")),
+            new XAttribute("LastWritingDateTime", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")));
+
+        // The URL is the one field with no sensible stand-in: a made-up address would be a claim
+        // about where the library can be fetched from.
+        if (!string.IsNullOrWhiteSpace(origin?.VendorUrl))
+            information.Add(new XAttribute("OriginVendorURL", origin.VendorUrl!));
+        return information;
+    }
+
+    private static string Or(string? value, string fallback) =>
+        string.IsNullOrWhiteSpace(value) ? fallback : value;
 
     private static string Version() =>
         Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";

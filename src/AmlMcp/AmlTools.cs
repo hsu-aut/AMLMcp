@@ -502,6 +502,7 @@ public static class AmlTools
     [McpServerTool(Name = "write_aml_document", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
     [Description("Creates a new AutomationML document from a description. You do not write CAEX: you say which class " +
                  "libraries, instance hierarchies, elements, attributes, interfaces and links the document should have, " +
+                 "with the Description, Version and origin a published library needs and the attribute type an attribute derives from, " +
                  "and the server renders the XML, generates every ID from the element's path, writes link partners in the " +
                  "form that resolves, and adds the classes you use when you name no library. Every document is validated " +
                  "against the CAEX 3.0 schema before it lands; a description that would not resolve or would not " +
@@ -529,7 +530,7 @@ public static class AmlTools
     [McpServerTool(Name = "edit_aml_document", ReadOnly = false, Idempotent = false, Destructive = true, OpenWorld = false)]
     [Description("Changes an existing CAEX 3.0 document. You pass a list of operations, not XML: addElement, " +
                  "removeElement, renameElement, setClass, setRole, addLibraryClass, setAttribute, removeAttribute, " +
-                 "addInterface, removeInterface, addLink, removeLink. They are applied in order and all or none: the " +
+                 "addInterface, removeInterface, addLink, removeLink, setDescription, setVersion. They are applied in order and all or none: the " +
                  "first one that cannot be applied ends the call with its number and the reason, and the file is not " +
                  "touched. Everything the operations did not touch stays byte for byte as it was, and a document the " +
                  "server cannot reproduce exactly is refused rather than rewritten. The result is validated against " +

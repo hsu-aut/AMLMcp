@@ -11,19 +11,38 @@ public sealed record DocumentSpec(
     string? Description,
     IReadOnlyList<ExternalLibrarySpec>? ExternalLibraries,
     IReadOnlyList<LibrarySpec>? Libraries,
-    IReadOnlyList<HierarchySpec>? Hierarchies);
+    IReadOnlyList<HierarchySpec>? Hierarchies,
+    OriginSpec? Origin = null);
 
 /// <summary>A library in another file, referenced under an alias.</summary>
 public sealed record ExternalLibrarySpec(string Alias, string Path);
 
-public sealed record LibrarySpec(string Name, string Kind, IReadOnlyList<ClassSpec> Classes);
+/// <summary>
+/// Where a published library comes from, which is what SourceDocumentInformation holds. Without
+/// it the document says only that this server wrote it, and the library conventions ask for the
+/// producer and a URL the collection can be fetched from.
+/// </summary>
+public sealed record OriginSpec(
+    string? Name = null,
+    string? Vendor = null,
+    string? VendorUrl = null,
+    string? Version = null,
+    string? Id = null);
+
+public sealed record LibrarySpec(
+    string Name,
+    string Kind,
+    IReadOnlyList<ClassSpec> Classes,
+    string? Description = null,
+    string? Version = null);
 
 public sealed record ClassSpec(
     string Name,
     string? BaseClass,
     string? Description,
     IReadOnlyList<AttributeSpec>? Attributes,
-    IReadOnlyList<InterfaceSpec>? Interfaces);
+    IReadOnlyList<InterfaceSpec>? Interfaces,
+    string? Version = null);
 
 public sealed record HierarchySpec(
     string Name,
@@ -57,7 +76,9 @@ public sealed record AttributeSpec(
     string? DefaultValue,
     string? Unit,
     string? Reference,
-    IReadOnlyList<AttributeSpec>? Attributes);
+    IReadOnlyList<AttributeSpec>? Attributes,
+    string? Type = null,
+    string? DataType = null);
 
 public sealed record InterfaceSpec(string Name, string? Class);
 

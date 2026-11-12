@@ -75,6 +75,8 @@ public static class EditEngine
         "removeInterface" => RemoveInterface(model, root, op, index),
         "addLink" => AddLink(model, root, op, index),
         "removeLink" => RemoveLink(model, root, op, index),
+        "setDescription" => SetInfo(model, root, op, index, "Description"),
+        "setVersion" => SetInfo(model, root, op, index, "Version"),
         _ => throw Fail(op, index, "there is no such operation."),
     };
 
@@ -155,6 +157,44 @@ public static class EditEngine
             added.Add(new XAttribute(kind == "AttributeType" ? "RefAttributeType" : "RefBaseClassPath", op.Class!));
         Insert(library, added);
         return $"added {kind} '{op.Name}' to {op.Library}";
+    }
+
+    /// <summary>
+    /// The Description or the Version of any CAEX object: a library, a class, an attribute type or
+    /// an element. Both are what the library conventions ask for and what nothing else here could
+    /// put into a document that already exists.
+    /// </summary>
+    private static string SetInfo(AmlModel model, XElement root, EditOperation op, int index, string field)
+    {
+        var subject = Subject(model, root, op, index);
+        var existing = subject.Elements(C + field).FirstOrDefault();
+
+        if (existing is not null)
+        {
+            existing.Value = op.Value!;
+            return $"set the {field.ToLowerInvariant()} of '{AmlModel.NameOf(subject)}'";
+        }
+
+        Insert(subject, new XElement(C + field, op.Value!));
+        return $"gave '{AmlModel.NameOf(subject)}' a {field.ToLowerInvariant()}";
+    }
+
+    /// <summary>
+    /// What an operation works on when it may be more than an element: a library by its name, a
+    /// class or attribute type by its path, or anything Target finds.
+    /// </summary>
+    private static XElement Subject(AmlModel model, XElement root, EditOperation op, int index)
+    {
+        var name = op.Target!.Trim();
+
+        var library = root.Elements().FirstOrDefault(e =>
+            GuidelineNames.LibraryKinds.Contains(e.Name.LocalName)
+            && string.Equals(AmlModel.NameOf(e), name, StringComparison.OrdinalIgnoreCase));
+        if (library is not null) return library;
+
+        if (model.ResolveClass(name) is { } cls) return cls.Element;
+
+        return Target(model, root, name, op, index);
     }
 
     private static string SetAttribute(AmlModel model, XElement root, EditOperation op, int index)

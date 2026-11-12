@@ -21,6 +21,17 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
 - Nothing here refuses anything. A write or an edit that produced a library with mandatory findings
   says so in one line and names the tool.
 
+### What the server writes passes the check the server runs
+
+- A described library can carry a Description, a Version and the origin of the collection
+  (OriginName, OriginVendor, OriginVendorURL, OriginVersion), a class its Version, and an attribute
+  the attribute type it derives from together with its data type. Without these the server wrote
+  documents its own guideline check then complained about, and nothing here could have fixed them.
+- Libraries, classes and attribute types are written with an ID, as every other object already was.
+- Two more edit operations, `setDescription` and `setVersion`, put both on a library, a class, an
+  attribute type or an element of a document that already exists. What the check reports can now be
+  repaired in the same session.
+
 ### The server changes a document
 
 - `edit_aml_document` applies a list of operations to an existing CAEX 3.0 document, in order and

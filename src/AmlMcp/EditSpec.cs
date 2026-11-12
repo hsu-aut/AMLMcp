@@ -22,7 +22,7 @@ namespace AmlMcp;
 /// <param name="Library">The class library a class is added to.</param>
 /// <param name="Kind">The kind of class: RoleClass, InterfaceClass, SystemUnitClass or AttributeType.</param>
 public sealed record EditOperation(
-    [property: Description("addElement, removeElement, renameElement, setClass, setRole, addLibraryClass, setAttribute, removeAttribute, addInterface, removeInterface, addLink or removeLink.")]
+    [property: Description("addElement, removeElement, renameElement, setClass, setRole, addLibraryClass, setAttribute, removeAttribute, addInterface, removeInterface, addLink, removeLink, setDescription or setVersion.")]
     string Op,
     [property: Description("The element, interface or attribute to work on, as a path such as 'Plant/Station1' or as an ID.")]
     string? Target = null,
@@ -67,6 +67,8 @@ public sealed record EditOperation(
             ["removeInterface"] = ["target", "name"],
             ["addLink"] = ["from", "to"],
             ["removeLink"] = ["from", "to"],
+            ["setDescription"] = ["target", "value"],
+            ["setVersion"] = ["target", "value"],
         };
 
     /// <summary>What is wrong with this operation on its own, before any document is opened.</summary>
@@ -105,6 +107,7 @@ public sealed record EditOperation(
         "name" => Name,
         "class" => Class,
         "role" => Role,
+        "value" => Value,
         "from" => From,
         "to" => To,
         "library" => Library,
