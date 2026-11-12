@@ -172,3 +172,28 @@ public sealed record EditResultInfo(
     DocumentInfo Document,
     CheckInfo Check,
     string? Note);
+
+/// <summary>One place in a document that does not follow one rule of the library conventions.</summary>
+public sealed record GuidelineFindingInfo(
+    string Rule,
+    string Priority,
+    string Requirement,
+    string Where,
+    string Problem,
+    string Expected);
+
+/// <summary>
+/// What a document makes of the AutomationML library conventions. The counts matter as much as the
+/// findings: a clean result over sixteen rules is not a clean document, and the rules the server
+/// cannot decide are named in the catalogue rather than quietly left out.
+/// </summary>
+public sealed record GuidelineInfo(
+    string Document,
+    string Scope,
+    bool Ok,
+    int RulesChecked,
+    int RulesNotCheckable,
+    int Mandatory,
+    int Recommendations,
+    IReadOnlyList<GuidelineFindingInfo> Findings,
+    string Source);

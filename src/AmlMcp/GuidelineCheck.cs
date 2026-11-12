@@ -88,6 +88,99 @@ public static class GuidelineCheck
                 "major.minor.patch, with an optional pre-release tag such as 1.0.0-alpha0.1");
     }
 
+    /// <summary>
+    /// The rules whose subject is a library someone publishes. A document that models a plant and
+    /// keeps a few classes of its own beside it is not that, and nagging it about the file name of
+    /// a library it never claimed to be would be the noise that gets a checker switched off.
+    /// </summary>
+    private static readonly HashSet<string> AboutAPublishedLibrary = new(StringComparer.Ordinal)
+    {
+        "A_NM_01", "A_NKL_01", "A_NKL_04", "A_NKL_05", "A_NKD_01", "A_NKD_02", "A_NKD_03",
+        "A_V_01", "A_AE_ME_05",
+    };
+
+    private const string ExternalLibraryFolder = "_AMLExternalLibraries";
+
+    /// <summary>A_S_1, A_S_2 and A_S_3: where the libraries this document borrows from live.</summary>
+    internal static IEnumerable<Finding> ExternalLibraries(AmlModel m)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var reference in m.ExternalRefs)
+        {
+            var where = reference.Alias.Length > 0 ? reference.Alias : reference.Path;
+
+            if (!seen.Add(reference.Alias))
+            {
+                yield return new Finding("A_S_2", where,
+                    $"the alias '{reference.Alias}' is used by more than one external reference",
+                    "an alias no other reference in the document carries");
+                continue;
+            }
+
+            // A remote address breaks one rule, not three: it is neither in the folder nor
+            // relative, and saying so twice would not tell anyone anything new.
+            if (reference.Remote || IsAbsolute(reference.Path))
+            {
+                yield return new Finding("A_S_3", where,
+                    $"the path '{reference.Path}' is not relative to the document",
+                    $"a relative path, such as {ExternalLibraryFolder}/TheLibrary.aml");
+                continue;
+            }
+
+            var normalised = reference.Path.Replace('\\', '/').TrimStart('.', '/');
+            if (!normalised.StartsWith(ExternalLibraryFolder + "/", StringComparison.OrdinalIgnoreCase))
+                yield return new Finding("A_S_1", where,
+                    $"the path '{reference.Path}' does not lead into {ExternalLibraryFolder}",
+                    $"a copy under {ExternalLibraryFolder} beside the document, referenced from there");
+        }
+    }
+
+    private static bool IsAbsolute(string path) =>
+        path.Length > 0 && (Path.IsPathRooted(path) || path.Contains(':'));
+
+    /// <summary>
+    /// Every rule that has a subject in this document, collected and sorted. The scope decides
+    /// whether the rules about a published library apply; <paramref name="library"/> overrides
+    /// what the document looks like, for a library that is still being built inside a project.
+    /// </summary>
+    public static GuidelineInfo Run(AmlModel m, bool? library = null)
+    {
+        var asLibrary = library ?? IsLibraryFile(m);
+
+        var findings = Identification(m)
+            .Concat(GuidelineNames.LibraryNames(m))
+            .Concat(asLibrary ? GuidelineNames.FileName(m) : [])
+            .Concat(GuidelineNames.ClassNames(m))
+            .Concat(GuidelineNames.AttributeNames(m))
+            .Concat(Versions(m))
+            .Concat(Structure(m))
+            .Concat(AttributeRules(m))
+            .Concat(ExternalLibraries(m))
+            .Where(f => asLibrary || !AboutAPublishedLibrary.Contains(f.Rule))
+            .Select(f => new GuidelineFindingInfo(f.Rule,
+                GuidelineRules.ById(f.Rule).Priority == RulePriority.Mandatory ? "mandatory" : "recommendation",
+                GuidelineRules.ById(f.Rule).Requirement, f.Where, f.Problem, f.Expected))
+            .OrderBy(f => f.Priority, StringComparer.Ordinal)
+            .ThenBy(f => f.Rule, StringComparer.Ordinal)
+            .ThenBy(f => f.Where, StringComparer.Ordinal)
+            .ToList();
+
+        var checkedRules = GuidelineRules.Checkable
+            .Count(r => asLibrary || !AboutAPublishedLibrary.Contains(r.Id));
+
+        return new GuidelineInfo(
+            Path.GetFileName(m.FilePath),
+            asLibrary ? "library" : "project",
+            findings.Count == 0,
+            checkedRules,
+            GuidelineRules.All.Count - GuidelineRules.Checkable.Count,
+            findings.Count(f => f.Priority == "mandatory"),
+            findings.Count(f => f.Priority == "recommendation"),
+            findings,
+            GuidelineRules.Sources);
+    }
+
     /// <summary>The 44 built-in datatypes of XML Schema Part 2, which A_NKA_02 points at.</summary>
     private static readonly HashSet<string> BuiltInDataTypes = new(StringComparer.Ordinal)
     {

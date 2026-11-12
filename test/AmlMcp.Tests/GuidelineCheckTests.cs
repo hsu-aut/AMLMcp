@@ -240,7 +240,7 @@ public sealed class GuidelineCheckTests
                 </AttributeType>
             """);
 
-        var finding = Assert.Single(GuidelineCheck.AttributeRules(m).Where(f => f.Rule == "A_AE_ME_03"));
+        var finding = Assert.Single(GuidelineCheck.AttributeRules(m), f => f.Rule == "A_AE_ME_03");
         Assert.Contains("Description", finding.Problem, StringComparison.Ordinal);
         Assert.Contains("AttributeDataType", finding.Problem, StringComparison.Ordinal);
     }
@@ -358,4 +358,159 @@ public sealed class GuidelineCheckTests
         Assert.Equal(90, findings.Count);
         Assert.All(findings, f => Assert.Equal("A_AE_ME_02", f.Rule));
     }
+
+    // ------------------------------------------------------------------ external libraries
+
+    [Fact]
+    public void An_external_library_belongs_in_the_AMLExternalLibraries_folder()
+    {
+        var m = Model("""
+              <ExternalReference Alias="Base" Path="libs/AutomationML_ComponentBase_RoleClassLib.aml" />
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.ExternalLibraries(m));
+        Assert.Equal("A_S_1", finding.Rule);
+        Assert.Contains("_AMLExternalLibraries", finding.Expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Two_external_references_may_not_share_an_alias()
+    {
+        var m = Model("""
+              <ExternalReference Alias="Base" Path="_AMLExternalLibraries/One.aml" />
+              <ExternalReference Alias="Base" Path="_AMLExternalLibraries/Two.aml" />
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.ExternalLibraries(m));
+        Assert.Equal("A_S_2", finding.Rule);
+        Assert.Contains("Base", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_absolute_path_is_a_finding()
+    {
+        var m = Model("""
+              <ExternalReference Alias="Base" Path="C:/libs/One.aml" />
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.ExternalLibraries(m));
+        Assert.Equal("A_S_3", finding.Rule);
+    }
+
+    [Fact]
+    public void A_url_is_reported_once_and_under_A_S_3()
+    {
+        var m = Model("""
+              <ExternalReference Alias="Base" Path="https://example.invalid/One.aml" />
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+            """);
+
+        var finding = Assert.Single(GuidelineCheck.ExternalLibraries(m));
+        Assert.Equal("A_S_3", finding.Rule);
+    }
+
+    [Fact]
+    public void A_reference_into_the_right_folder_is_no_finding()
+        => Assert.Empty(GuidelineCheck.ExternalLibraries(Model("""
+              <ExternalReference Alias="AutomationML_ComponentBase_RoleClassLib" Path="_AMLExternalLibraries/AutomationML_ComponentBase_RoleClassLib.aml" />
+              <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+            """)));
+
+    // ------------------------------------------------------------------ the whole run
+
+    private const string CleanLibrary = """
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+            <Description>Roles of the master class library.</Description>
+            <Version>1.0.0</Version>
+            <RoleClass Name="Roboter" ID="r-1">
+              <Description>A robot.</Description>
+              <Version>1.0.0</Version>
+            </RoleClass>
+          </RoleClassLib>
+        """;
+
+    [Fact]
+    public void A_clean_library_has_no_findings()
+    {
+        var result = GuidelineCheck.Run(Model(CleanLibrary));
+
+        Assert.True(result.Ok, string.Join("; ", result.Findings.Select(f => f.Rule + " " + f.Problem)));
+        Assert.Equal("library", result.Scope);
+        Assert.Equal(0, result.Mandatory);
+    }
+
+    [Fact]
+    public void A_project_is_not_checked_against_the_library_naming_rules()
+    {
+        var result = GuidelineCheck.Run(Model("""
+              <RoleClassLib Name="MyLib" />
+              <InstanceHierarchy Name="Plant" ID="ih-1" />
+            """));
+
+        Assert.Equal("project", result.Scope);
+        Assert.DoesNotContain(result.Findings, f => f.Rule.StartsWith("A_NKL", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Findings, f => f.Rule.StartsWith("A_NKD", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Findings, f => f.Rule == "A_V_01");
+    }
+
+    [Fact]
+    public void The_library_flag_overrides_what_the_document_looks_like()
+    {
+        var document = """
+              <RoleClassLib Name="MyLib" />
+              <InstanceHierarchy Name="Plant" ID="ih-1" />
+            """;
+
+        Assert.Contains(GuidelineCheck.Run(Model(document), library: true).Findings,
+            f => f.Rule == "A_NKL_01");
+        Assert.Equal("project", GuidelineCheck.Run(Model(CleanLibrary), library: false).Scope);
+    }
+
+    [Fact]
+    public void Findings_come_mandatory_first_and_then_by_rule_id()
+    {
+        var result = GuidelineCheck.Run(Model("""
+              <RoleClassLib Name="MyLib">
+                <RoleClass Name="Roboter_SUC" ID="r-1" />
+              </RoleClassLib>
+            """));
+
+        var priorities = result.Findings.Select(f => f.Priority).ToList();
+        Assert.Equal(priorities.OrderBy(p => p, StringComparer.Ordinal).ToList(), priorities);
+        Assert.Equal("mandatory", priorities[0]);
+    }
+
+    [Fact]
+    public void Every_finding_names_a_rule_the_catalogue_knows()
+    {
+        var result = GuidelineCheck.Run(Model("""
+              <ExternalReference Alias="Base" Path="C:/libs/One.aml" />
+              <RoleClassLib Name="MyLib">
+                <RoleClass Name="roboter_SUC" ID="r-1">
+                  <Attribute Name="SpeedValue" AttributeDataType="double" Unit="m²" />
+                </RoleClass>
+              </RoleClassLib>
+            """));
+
+        Assert.NotEmpty(result.Findings);
+        foreach (var finding in result.Findings)
+            Assert.Equal(finding.Requirement, GuidelineRules.ById(finding.Rule).Requirement);
+    }
+
+    [Fact]
+    public void The_result_says_how_many_rules_were_not_checked()
+    {
+        var result = GuidelineCheck.Run(Model(CleanLibrary));
+
+        Assert.Equal(24, result.RulesNotCheckable);
+        Assert.Equal(25, result.RulesChecked);
+        Assert.Contains("V1.4.6", result.Source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_project_checks_fewer_rules_and_says_so()
+        => Assert.Equal(16, GuidelineCheck.Run(Model(CleanLibrary), library: false).RulesChecked);
 }
