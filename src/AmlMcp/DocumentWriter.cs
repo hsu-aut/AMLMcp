@@ -138,7 +138,7 @@ public static class DocumentWriter
         return missing;
     }
 
-    private static void Refuse(CheckInfo check)
+    internal static void Refuse(CheckInfo check)
     {
         if (check.Problems.Count == 0) return;
         throw new McpException(
@@ -150,7 +150,7 @@ public static class DocumentWriter
     /// The same atomic move the editor handshake uses: a reader never sees half a document,
     /// and a reader holding the old file does not make the write fail.
     /// </summary>
-    private static void MoveIntoPlace(string temporary, string target)
+    internal static void MoveIntoPlace(string temporary, string target)
     {
         for (var attempt = 1; ; attempt++)
         {

@@ -453,6 +453,55 @@ public static class AmlTools
         });
     }
 
+    [McpServerTool(Name = "edit_aml_document", ReadOnly = false, Idempotent = false, Destructive = true, OpenWorld = false)]
+    [Description("Changes an existing CAEX 3.0 document. You pass a list of operations, not XML: addElement, " +
+                 "removeElement, renameElement, setClass, setRole, addLibraryClass, setAttribute, removeAttribute, " +
+                 "addInterface, removeInterface, addLink, removeLink. They are applied in order and all or none: the " +
+                 "first one that cannot be applied ends the call with its number and the reason, and the file is not " +
+                 "touched. Everything the operations did not touch stays byte for byte as it was, and a document the " +
+                 "server cannot reproduce exactly is refused rather than rewritten. The result is validated against " +
+                 "the CAEX 3.0 schema and run through the reference check before it lands. The answer is a diff on " +
+                 "the model, not on the XML. Call it with preview first and show the user that diff. Writing needs a " +
+                 "directory the server was started with (--write); the document an editor has open is refused.")]
+    public static CallToolResult EditAmlDocument(
+        DocumentStore store,
+        [Description("Path of the .aml file to change. It has to lie inside a directory the server may write.")] string path,
+        [Description("The operations to apply, in order.")] IReadOnlyList<EditOperation> operations,
+        [Description("Apply and check without writing anything, and report what would change.")] bool preview = false)
+    {
+        return Guard(() =>
+        {
+            var outcome = DocumentEditor.Edit(store, path, operations, preview);
+            return Answer(EditText(outcome), new EditResultInfo(
+                outcome.WrittenTo, preview, outcome.Applied, outcome.Diff,
+                Structured.Document(outcome.Model), outcome.Check, outcome.Note));
+        });
+    }
+
+    /// <summary>
+    /// What an edit says: what it did, what changed on the model, and the check of the document
+    /// afterwards. The diff comes before the overview, because the change is what was asked about.
+    /// </summary>
+    public static string EditText(DocumentEditor.EditOutcome outcome)
+    {
+        var sb = new StringBuilder(outcome.WrittenTo is null
+            ? "Preview: nothing was written. This is what would change."
+            : $"Edited: {outcome.WrittenTo}");
+        sb.AppendLine();
+        sb.AppendLine();
+        foreach (var line in outcome.Applied) sb.AppendLine("  " + line);
+        if (outcome.Note is { } note)
+        {
+            sb.AppendLine();
+            sb.AppendLine(note);
+        }
+        sb.AppendLine();
+        sb.AppendLine(EditDiff.Text(outcome.Diff));
+        sb.AppendLine();
+        sb.Append(CheckText(outcome.Model));
+        return sb.ToString();
+    }
+
     /// <summary>
     /// What a write says: where it went, then the overview and the check of the document, in
     /// the words the read side uses for a document that was already there.

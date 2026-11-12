@@ -211,17 +211,21 @@ public static class EditEngine
     {
         var from = Interface(model, root, op.From!, op, index);
         var to = Interface(model, root, op.To!, op, index);
-        var hierarchy = Hierarchy(from)
-            ?? throw Fail(op, index, $"'{op.From}' is not inside an instance hierarchy, so a link cannot be put anywhere.");
+
+        // Where a link may sit: the schema gives InstanceHierarchy no InternalLink, so it goes into
+        // the innermost element that holds both sides, and otherwise into the one side A belongs to.
+        // The same rule the writer follows for a document it creates from nothing.
+        var host = Host(from, to)
+            ?? throw Fail(op, index, $"'{op.From}' belongs to no element, so a link has nowhere to sit.");
 
         var name = op.Name ?? $"{AmlModel.NameOf(from)}_to_{AmlModel.NameOf(to)}";
         var link = new XElement(C + "InternalLink",
             new XAttribute("Name", name),
-            new XAttribute("ID", IdFor(hierarchy, name, "link")),
+            new XAttribute("ID", IdFor(host, name, "link")),
             new XAttribute("RefPartnerSideA", AmlModel.IdOf(from)),
             new XAttribute("RefPartnerSideB", AmlModel.IdOf(to)));
-        Insert(hierarchy, link);
-        return $"linked {op.From} to {op.To} as '{name}'";
+        Insert(host, link);
+        return $"linked {op.From} to {op.To} as '{name}', in '{AmlModel.NameOf(host)}'";
     }
 
     private static string RemoveLink(AmlModel model, XElement root, EditOperation op, int index)
@@ -260,8 +264,18 @@ public static class EditEngine
         element.DescendantsAndSelf(C + "ExternalInterface").Select(AmlModel.IdOf)
             .Where(id => id.Length > 0).ToList();
 
-    private static XElement? Hierarchy(XElement node) =>
-        node.AncestorsAndSelf(C + "InstanceHierarchy").FirstOrDefault();
+    /// <summary>
+    /// The element a link between two interfaces belongs in: the innermost InternalElement that
+    /// contains both, or else the one side A hangs on. Never the instance hierarchy, which the
+    /// schema gives no InternalLink.
+    /// </summary>
+    private static XElement? Host(XElement from, XElement to)
+    {
+        var owner = AmlModel.OwnerOf(from);
+        var common = from.Ancestors(C + "InternalElement")
+            .FirstOrDefault(a => to.Ancestors(C + "InternalElement").Contains(a));
+        return common ?? owner;
+    }
 
     /// <summary>An element, an instance hierarchy, or a refusal that names the operation.</summary>
     private static XElement Target(AmlModel model, XElement root, string query, EditOperation op, int index)

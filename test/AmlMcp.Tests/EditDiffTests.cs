@@ -12,15 +12,17 @@ public sealed class EditDiffTests
 {
     private const string Document = """
         <CAEXFile xmlns="http://www.dke.de/CAEX" SchemaVersion="3.0" FileName="plant.aml">
+          <SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
+          <SourceDocumentInformation OriginName="test" OriginID="test" OriginVersion="1" OriginVendor="tests" LastWritingDateTime="2026-11-12T00:00:00Z" />
           <InstanceHierarchy Name="Plant" ID="ih-1">
             <InternalElement Name="Station1" ID="e-1">
               <Attribute Name="Capacity"><Value>10</Value></Attribute>
               <ExternalInterface Name="Out" ID="i-1" />
+              <InternalLink Name="Flow" RefPartnerSideA="i-1" RefPartnerSideB="i-2" />
             </InternalElement>
             <InternalElement Name="Station2" ID="e-2">
               <ExternalInterface Name="In" ID="i-2" />
             </InternalElement>
-            <InternalLink Name="Flow" RefPartnerSideA="i-1" RefPartnerSideB="i-2" />
           </InstanceHierarchy>
         </CAEXFile>
         """;

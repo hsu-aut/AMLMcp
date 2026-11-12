@@ -24,7 +24,7 @@ public static class ServerInstructions
                         "(follow links and references), find_path (how two elements are connected), get_class, " +
                         "list_classes, check_references" +
                         (options.SelectFile is not null ? ", show_in_editor" : "") +
-                        (options.WriteRoots.Count > 0 ? ", write_aml_document" : "") +
+                        (options.WriteRoots.Count > 0 ? ", write_aml_document, edit_aml_document" : "") +
                         ". Ask for them by name if your client loads tools on demand.");
         text.AppendLine("Several documents can be open at once: every tool takes a document path, and leaving it out means the one named or opened last.");
         if (options.SelectFile is not null)
@@ -34,6 +34,11 @@ public static class ServerInstructions
                             "generates the IDs, validates the result against the CAEX 3.0 schema and refuses anything that " +
                             "would not resolve. Call it with preview first and show " +
                             "the user the overview and the check before you write. " +
+                            "You can change an existing one with edit_aml_document: a list of operations, applied all or " +
+                            "none, answered with a diff on the model. Everything the operations do not touch stays as it " +
+                            "was, and an edit that would break the schema or leave a reference dangling is refused. Use " +
+                            "check_references to find what is broken and the same call to repair it. Preview first here " +
+                            "as well, and show the user the diff. " +
                             $"Writable directories: {options.WriteRootsDescription}.");
         if (options.Roots.Count > 0)
             text.AppendLine($"Readable directories: {options.RootsDescription}.");

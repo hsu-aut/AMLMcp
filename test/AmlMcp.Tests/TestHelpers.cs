@@ -29,6 +29,16 @@ internal static class Answer
         return Text(result);
     }
 
+    /// <summary>
+    /// A call that was not refused. The protocol leaves IsError unset on success, so asserting
+    /// False on it fails on a null; and a failure is only useful with the answer in it.
+    /// </summary>
+    public static CallToolResult Ok(CallToolResult result)
+    {
+        Assert.True(result.IsError is not true, Text(result));
+        return result;
+    }
+
     /// <summary>The values of one property over an array, e.g. every "path" of a hit list.</summary>
     public static List<string?> Strings(JsonElement array, string property) =>
         array.EnumerateArray().Select(e => e.TryGetProperty(property, out var p) ? p.GetString() : null).ToList();

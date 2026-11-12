@@ -781,19 +781,21 @@ public sealed class ToolAnnotationTests
             .Where(a => a is not null)
             .ToList();
 
-        Assert.Equal(11, tools.Count);
-        Assert.All(tools, tool =>
-        {
-            Assert.True(tool!.Idempotent);
-            Assert.False(tool.OpenWorld);
-        });
+        Assert.Equal(12, tools.Count);
+        Assert.All(tools, tool => Assert.False(tool!.OpenWorld));
 
-        // Nine read. show_in_editor writes a file for the editor, and says so.
-        // write_aml_document writes a document, and is the only one that can replace a file.
+        // Every tool but one may be called twice with the same effect. edit_aml_document may not:
+        // "add an element" applied twice is not the same as once.
+        Assert.Equal(new[] { "edit_aml_document" },
+            tools.Where(t => !t!.Idempotent).Select(t => t!.Name).ToArray());
+
+        // Nine read. show_in_editor writes a file for the editor, and says so. The other two
+        // change a document, and are the only ones that can replace a file.
         Assert.Equal(9, tools.Count(t => t!.ReadOnly));
-        Assert.Equal(new[] { "show_in_editor", "write_aml_document" },
+        Assert.Equal(new[] { "edit_aml_document", "show_in_editor", "write_aml_document" },
             tools.Where(t => !t!.ReadOnly).Select(t => t!.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
-        Assert.Equal("write_aml_document", Assert.Single(tools, t => t!.Destructive)!.Name);
+        Assert.Equal(new[] { "edit_aml_document", "write_aml_document" },
+            tools.Where(t => t!.Destructive).Select(t => t!.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
     }
 }
 

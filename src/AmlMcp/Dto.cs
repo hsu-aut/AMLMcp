@@ -153,3 +153,16 @@ public sealed record DiffInfo(
     IReadOnlyList<string> AddedLinks,
     IReadOnlyList<string> RemovedLinks,
     int Touched);
+
+/// <summary>
+/// The structured half of an edit: where it went (null for a preview), what was applied, what
+/// changed on the model, and the document and its check afterwards.
+/// </summary>
+public sealed record EditResultInfo(
+    string? WrittenTo,
+    bool Preview,
+    IReadOnlyList<string> Applied,
+    DiffInfo Diff,
+    DocumentInfo Document,
+    CheckInfo Check,
+    string? Note);
