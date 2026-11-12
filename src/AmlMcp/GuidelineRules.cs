@@ -42,7 +42,7 @@ public sealed record GuidelineRule(
 public static class GuidelineRules
 {
     public const string Sources =
-        "AutomationML Guideline für Bibliotheksentwicklung V1.4.6 (2025-02, sections 1.2 to 1.4) and " +
+        "AutomationML Guideline fuer Bibliotheksentwicklung V1.4.6 (2025-02, sections 1.2 to 1.4) and " +
         "Conventions for modelling AutomationML libraries V1.0.0 (2023-11)";
 
     private const string German = "V1.4.6";

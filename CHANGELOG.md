@@ -5,6 +5,20 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
 
 ## Unreleased
 
+### The server checks the library conventions
+
+- `check_guidelines` reports what a document makes of the AutomationML association's conventions
+  for modelling libraries: how libraries, files, classes and attributes are named and cased, what a
+  library says about its origin, how it is versioned, whether attributes are derived from attribute
+  types, whether units fit their data types, and where external libraries are kept.
+- Every finding names the rule it comes from, with its priority and what the rule asks for instead,
+  so it can be looked up and argued with.
+- The catalogue carries all 49 rules of both source documents. 25 are decided from the file and its
+  name; the other 24 say what is missing instead of being left out, and the answer repeats both
+  counts so that a clean result is not mistaken for a clean document.
+- Nothing here refuses anything. A write or an edit that produced a library with mandatory findings
+  says so in one line and names the tool.
+
 ### The server changes a document
 
 - `edit_aml_document` applies a list of operations to an existing CAEX 3.0 document, in order and

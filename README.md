@@ -107,9 +107,33 @@ nuget.org the PlugIn Manager finds it by itself. The editor is not needed for an
 | `get_class` | One class: inheritance, attributes with defaults, interfaces, subclasses, how often it is used |
 | `list_classes` | The classes of all libraries available to the document |
 | `check_references` | Class paths that do not resolve, missing libraries, an alias whose library does not carry the class, links without partners, dangling references, mirrors without master, duplicate IDs with the elements behind them |
+| `check_guidelines` | What the document makes of the AutomationML association's conventions for modelling libraries: naming and casing of libraries, files, classes and attributes, what a library says about its origin, versioning, attributes derived from attribute types, units that fit their data type, and where external libraries are kept. Every finding names the rule it comes from. These are conventions, not the standard: nothing here refuses a write or an edit |
 | `show_in_editor` | Expands and selects one element in the AutomationML Editor the user is working in, so an answer becomes a place in their tree. The editor confirms; without an answer the tool reports that nothing was shown |
 | `write_aml_document` | Creates a document from a description, not from XML: the server renders the CAEX, generates every ID, writes the link partners in the form that resolves and adds the classes a description uses when it names no library. With `preview` it renders and checks without writing. It refuses a description that would not resolve, and writes nothing in that case |
 | `edit_aml_document` | Changes an existing document through a list of operations, applied in order and all or none: add, remove, rename, set a class or a role, set or remove an attribute, add or remove an interface, add or remove a link, add a class to a library. Everything the operations do not touch stays byte for byte as it was, and a document the server cannot reproduce exactly is refused rather than rewritten. The answer is a diff on the model. With `preview` it applies and checks without writing. It refuses an edit that would break the schema or leave a reference dangling that resolved before |
+
+### The library conventions
+
+`check_guidelines` answers a different question from `check_references`. That one asks whether the
+document holds together, which is the standard's own question and the one that gates a write. This
+one asks whether the document is a library anyone else would want to use, which the AutomationML
+association has written down with an ID and a priority per rule.
+
+The catalogue in [`src/AmlMcp/GuidelineRules.cs`](src/AmlMcp/GuidelineRules.cs) carries all 49
+rules of both documents. The server decides 25 of them from the file and its name; the other 24
+need a signature, the previous version of the library, the association's publication state or a
+judgement about intent, and each of those says so instead of being left out. The answer repeats
+both counts, so a clean result is not mistaken for a clean document.
+
+A finding never refuses anything. Roughly a third of the rules are recommendations, most documents
+are not libraries at all, and a server that refused legal CAEX over a convention would be the first
+thing anyone turns off. A write or an edit that produced a library with mandatory findings says so
+in one line and points here.
+
+Sources: *AutomationML Guideline fuer Bibliotheksentwicklung* V1.4.6 (2025-02) for the naming rules,
+which is the newer document but is published only up to its section 1.4, and *Conventions for
+modelling AutomationML libraries* V1.0.0 (2023-11) for the rest. Neither is part of this
+repository.
 
 Each tool returns text for the model and `structuredContent` for programs; the record types are in
 [`src/AmlMcp/Dto.cs`](src/AmlMcp/Dto.cs). There are two resources, `aml://documents` and

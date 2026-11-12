@@ -426,6 +426,73 @@ public static class AmlTools
         });
     }
 
+    [McpServerTool(Name = "check_guidelines", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [Description("Checks a document against the AutomationML association's conventions for modelling libraries: " +
+                 "how libraries, files, classes and attributes are named and cased, what a library says about its " +
+                 "origin, how it is versioned, whether attributes are derived from attribute types, whether units " +
+                 "fit their data types, and where external libraries are kept. Every finding names the rule it comes " +
+                 "from, so it can be looked up and argued with. These are conventions, not the standard: nothing here " +
+                 "refuses a write or an edit, and the answer says how many of the rules the server cannot decide from " +
+                 "the file alone. A document without class libraries is checked as a project, against the rules that " +
+                 "apply to any document. AutomationML, library, conventions, naming, casing, style, review.")]
+    public static CallToolResult CheckGuidelines(
+
+        DocumentStore store,
+        [Description(DocumentParameter)] string? document = null,
+        [Description("Check this document as a library even though it carries instance hierarchies, or as a project although it does not.")] bool? library = null)
+    {
+        return Guard(() =>
+        {
+            var m = store.Get(document);
+            var result = GuidelineCheck.Run(m, library);
+            return Answer(GuidelineText(result), result);
+        });
+    }
+
+    /// <summary>
+    /// What the guideline check says: one line per rule rather than per place, because a library
+    /// with ninety untyped attributes has one problem and not ninety.
+    /// </summary>
+    public static string GuidelineText(GuidelineInfo result)
+    {
+        var sb = new StringBuilder($"Library conventions for {result.Document}, checked as a {result.Scope}\n");
+
+        if (result.Findings.Count == 0)
+            sb.AppendLine($"  The document follows all {result.RulesChecked} rule(s) the server checks.");
+
+        foreach (var group in result.Findings.GroupBy(f => f.Rule))
+        {
+            var first = group.First();
+            sb.AppendLine($"  {group.Key} ({first.Priority}): {first.Requirement}");
+            sb.AppendLine($"    {group.Count()} place(s): {string.Join(", ", group.Take(5).Select(f => f.Where))}" +
+                          (group.Count() > 5 ? ", ..." : ""));
+            sb.AppendLine($"    {first.Problem}; expected: {first.Expected}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine($"  {result.RulesChecked} rule(s) checked, {result.Mandatory} mandatory and " +
+                      $"{result.Recommendations} recommended finding(s).");
+        sb.AppendLine($"  {result.RulesNotCheckable} further rule(s) cannot be decided from the file alone, " +
+                      "among them signing, publication and anything that needs the previous version.");
+        sb.Append($"  Source: {result.Source}.");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// The one line a write or an edit says about the conventions. It points at the tool instead of
+    /// listing anything: the gates are the schema and the reference check, and a convention that
+    /// stopped a write would be the first thing anyone turns off.
+    /// </summary>
+    public static string? GuidelineNote(AmlModel m)
+    {
+        if (!GuidelineCheck.IsLibraryFile(m)) return null;
+        var result = GuidelineCheck.Run(m);
+        return result.Mandatory == 0
+            ? null
+            : $"The document breaks {result.Mandatory} mandatory rule(s) of the AutomationML library " +
+              "conventions. It was written all the same; check_guidelines lists them.";
+    }
+
     [McpServerTool(Name = "write_aml_document", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
     [Description("Creates a new AutomationML document from a description. You do not write CAEX: you say which class " +
                  "libraries, instance hierarchies, elements, attributes, interfaces and links the document should have, " +
@@ -502,6 +569,11 @@ public static class AmlTools
             : EditDiff.Text(outcome.Diff));
         sb.AppendLine();
         sb.Append(CheckText(outcome.Model));
+        if (GuidelineNote(outcome.Model) is { } guidelines)
+        {
+            sb.AppendLine();
+            sb.Append(guidelines);
+        }
         return sb.ToString();
     }
 
@@ -518,6 +590,7 @@ public static class AmlTools
         if (outcome.Note is { } note) sb.AppendLine(note);
         sb.AppendLine();
         sb.AppendLine(OpenDocumentText(outcome.Model));
+        if (GuidelineNote(outcome.Model) is { } guidelines) sb.AppendLine(guidelines);
         sb.Append(CheckText(outcome.Model));
         return sb.ToString();
     }
