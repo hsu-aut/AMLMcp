@@ -151,4 +151,81 @@ public sealed class GuidelineNameTests
 
         Assert.NotEmpty(GuidelineNames.LibraryNames(m));
     }
+
+    // ------------------------------------------------------------------ file names
+
+    private const string OneLibrary = """
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+        """;
+
+    private const string TwoLibraries = """
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
+          <InterfaceClassLib Name="HSPF_MasterClass_InterfaceClassLib" />
+        """;
+
+    [Fact]
+    public void One_library_wants_the_library_name_the_edition_and_the_version_in_the_file_name()
+        => Assert.Empty(GuidelineNames.FileName(Model(OneLibrary, "HSPF_MasterClass_RoleClassLib_AMLEd2_1.0.0.aml")));
+
+    [Fact]
+    public void A_file_name_whose_first_components_differ_from_the_library_name_is_a_finding()
+    {
+        var finding = Assert.Single(GuidelineNames.FileName(
+            Model(OneLibrary, "HSPF_Other_RoleClassLib_AMLEd2_1.0.0.aml")));
+
+        Assert.Equal("A_NKD_01", finding.Rule);
+        Assert.Contains("HSPF_MasterClass_RoleClassLib", finding.Expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unknown_aml_edition_is_a_finding()
+    {
+        var finding = Assert.Single(GuidelineNames.FileName(
+            Model(OneLibrary, "HSPF_MasterClass_RoleClassLib_AMLEd3_1.0.0.aml")));
+
+        Assert.Equal("A_NKD_01", finding.Rule);
+        Assert.Contains("AMLEd3", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_library_version_that_is_not_a_b_c_is_a_finding()
+    {
+        var finding = Assert.Single(GuidelineNames.FileName(
+            Model(OneLibrary, "HSPF_MasterClass_RoleClassLib_AMLEd2_1.1.aml")));
+
+        Assert.Equal("A_NKD_01", finding.Rule);
+        Assert.Contains("1.1", finding.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Several_libraries_want_the_word_Libraries_in_the_file_name()
+    {
+        var finding = Assert.Single(GuidelineNames.FileName(
+            Model(TwoLibraries, "HSPF_MasterClass_RoleClassLib_AMLEd2_1.0.0.aml")));
+
+        Assert.Equal("A_NKD_02", finding.Rule);
+        Assert.Contains("Libraries", finding.Expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_release_identifier_that_differs_from_the_origin_version_is_a_finding()
+    {
+        var finding = Assert.Single(GuidelineNames.FileName(
+            Model(TwoLibraries, "HSPF_MasterClass_Libraries_AMLEd2_2.0.0.aml")));
+
+        Assert.Equal("A_NKD_02", finding.Rule);
+        Assert.Contains("1.0.0", finding.Expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_name_component_is_pascal_cased()
+    {
+        var m = AmlModel.FromTree(
+            XDocument.Parse(Header + "\n  <RoleClassLib Name=\"hspf_MasterClass_RoleClassLib\" />\n</CAEXFile>").Root!,
+            "hspf_MasterClass_RoleClassLib_AMLEd2_1.0.0.aml");
+
+        var finding = Assert.Single(GuidelineNames.FileName(m));
+        Assert.Equal("A_NKD_03", finding.Rule);
+        Assert.Contains("hspf", finding.Problem, StringComparison.Ordinal);
+    }
 }

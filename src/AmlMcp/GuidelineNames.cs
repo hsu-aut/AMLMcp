@@ -53,6 +53,13 @@ public static class GuidelineNames
         name.Length > 0 && name.IndexOfAny(Separators) < 0
         && (char.IsLower(name[0]) || name.All(c => !char.IsLetter(c) || char.IsUpper(c)));
 
+    /// <summary>
+    /// A_V_03's form, kept here beside the other format predicates because the file name carries a
+    /// version too and both checks have to agree on what one looks like.
+    /// </summary>
+    public static bool IsSemanticVersion(string value) =>
+        System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$");
+
     public static IEnumerable<XElement> Libraries(AmlModel m) =>
         m.Root.Elements().Where(e => LibraryKinds.Contains(e.Name.LocalName));
 
@@ -122,6 +129,88 @@ public static class GuidelineNames
                 return $"the component '{parts[i]}' is not PascalCased";
         }
         return null;
+    }
+
+    /// <summary>
+    /// A_NKD_01, A_NKD_02 and A_NKD_03: how the file a library lives in is named. The caller
+    /// decides whether this document is a library file; for a project the rule has no subject.
+    /// </summary>
+    public static IEnumerable<Finding> FileName(AmlModel m)
+    {
+        var libraries = Libraries(m).ToList();
+        if (libraries.Count == 0) yield break;
+
+        var file = Path.GetFileName(m.FilePath);
+        var stem = Path.GetFileNameWithoutExtension(file);
+        var parts = stem.Split('_');
+        var single = libraries.Count == 1;
+        var rule = single ? "A_NKD_01" : "A_NKD_02";
+        var shape = single
+            ? "Prefix_Domain_Type_AMLEdition_LibVersion.aml"
+            : "Prefix_Domain_Libraries_AMLEdition_ReleaseIdentifier.aml";
+
+        if (parts.Length != 5 || parts.Any(p => p.Length == 0))
+        {
+            yield return new Finding(rule, file,
+                $"the file name has {parts.Count(p => p.Length > 0)} usable name component(s) separated by '_'",
+                shape);
+            yield break;
+        }
+
+        if (single)
+        {
+            var expected = AmlModel.NameOf(libraries[0]);
+            var named = string.Join("_", parts.Take(3));
+            if (!string.Equals(named, expected, StringComparison.Ordinal))
+            {
+                yield return new Finding(rule, file,
+                    $"the file name begins with '{named}' while the library is called '{expected}'", expected);
+                yield break;
+            }
+        }
+        else if (!string.Equals(parts[2], "Libraries", StringComparison.Ordinal))
+        {
+            yield return new Finding(rule, file,
+                $"the third component says '{parts[2]}' while the file holds {libraries.Count} libraries",
+                "the literal word Libraries as the third component");
+            yield break;
+        }
+
+        if (parts[3] is not ("AMLEd1" or "AMLEd2"))
+        {
+            yield return new Finding(rule, file,
+                $"the edition component says '{parts[3]}'", "AMLEd1 or AMLEd2");
+            yield break;
+        }
+
+        if (!IsSemanticVersion(parts[4]))
+        {
+            yield return new Finding(rule, file,
+                $"the version component says '{parts[4]}'", "a version of the form a.b.c");
+            yield break;
+        }
+
+        // For a collection the last component is the collection's release, which the document
+        // states in its own SourceDocumentInformation.
+        var origin = (string?)m.Root.Elements(C + "SourceDocumentInformation").FirstOrDefault()?.Attribute("OriginVersion");
+        if (!single && !string.IsNullOrWhiteSpace(origin) && !string.Equals(parts[4], origin, StringComparison.Ordinal))
+            yield return new Finding(rule, file,
+                $"the release identifier says '{parts[4]}' while SourceDocumentInformation says '{origin}'",
+                origin);
+
+        for (var i = 0; i < 3; i++)
+        {
+            var allowed = i == 1
+                ? parts[i].All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.')
+                : parts[i].All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+            if (!allowed || !IsPascalCase(parts[i]))
+            {
+                yield return new Finding("A_NKD_03", file,
+                    $"the component '{parts[i]}' is not PascalCased or uses a character the convention does not allow",
+                    "letters, digits and hyphens, PascalCased, with dots allowed in the domain");
+                yield break;
+            }
+        }
     }
 
     /// <summary>A_NKK_01 and A_NKK_02: how a class is named.</summary>
