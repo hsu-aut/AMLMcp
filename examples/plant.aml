@@ -21,8 +21,7 @@
       <ExternalInterface Name="CarriedOutBy" ID="{11110000-0000-0000-0000-000000000022}" RefBaseClassPath="Demo@DemoInterfaceLib/Coupling" />
       <RoleRequirements RefBaseRoleClassPath="Demo@DemoRoleLib/Step" />
     </InternalElement>
-    <InternalLink Name="ClampThenDrill" ID="{11110000-0000-0000-0000-0000000000f1}"
-                  RefPartnerSideA="{11110000-0000-0000-0000-000000000011}" RefPartnerSideB="{11110000-0000-0000-0000-000000000021}" />
+    <InternalLink Name="ClampThenDrill" ID="{11110000-0000-0000-0000-0000000000f1}" RefPartnerSideA="{11110000-0000-0000-0000-000000000011}" RefPartnerSideB="{11110000-0000-0000-0000-000000000021}" />
   </InstanceHierarchy>
 
   <InstanceHierarchy Name="BehaviorView" ID="{22220000-0000-0000-0000-000000000001}">
@@ -51,9 +50,7 @@
     <InternalElement Name="DrillingStation" ID="{33330000-0000-0000-0000-000000000030}" RefBaseSystemUnitPath="{33330000-0000-0000-0000-000000000020}">
       <Description>A mirror of the station, as a group would hold it.</Description>
     </InternalElement>
-    <InternalLink Name="StepToStation" ID="{33330000-0000-0000-0000-0000000000f1}"
-                  RefPartnerSideA="{11110000-0000-0000-0000-000000000022}" RefPartnerSideB="{33330000-0000-0000-0000-000000000021}" />
-    <InternalLink Name="StationToBehavior" ID="{33330000-0000-0000-0000-0000000000f2}"
-                  RefPartnerSideA="{33330000-0000-0000-0000-000000000022}" RefPartnerSideB="{22220000-0000-0000-0000-000000000021}" />
+    <InternalLink Name="StepToStation" ID="{33330000-0000-0000-0000-0000000000f1}" RefPartnerSideA="{11110000-0000-0000-0000-000000000022}" RefPartnerSideB="{33330000-0000-0000-0000-000000000021}" />
+    <InternalLink Name="StationToBehavior" ID="{33330000-0000-0000-0000-0000000000f2}" RefPartnerSideA="{33330000-0000-0000-0000-000000000022}" RefPartnerSideB="{22220000-0000-0000-0000-000000000021}" />
   </InstanceHierarchy>
 </CAEXFile>
