@@ -252,7 +252,7 @@ public static class WriteSpec
     /// A slash in a name cannot be addressed: every path of a description is cut at the
     /// slashes, so a name that contains one makes two different things share a path.
     /// </summary>
-    private static void NoSlash(string? name, string what, List<string> faults)
+    internal static void NoSlash(string? name, string what, List<string> faults)
     {
         if (!string.IsNullOrWhiteSpace(name) && name!.Contains('/', StringComparison.Ordinal))
             faults.Add($"{what} '{name}' carries a slash. Paths are cut at the slashes, so a name holds none.");
