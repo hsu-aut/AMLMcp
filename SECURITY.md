@@ -30,7 +30,12 @@ be named in both. The path is resolved before it is checked: the target itself a
 deepest directory of it that already exists, so a link at either of those two places cannot
 widen the fence. A link further up the chain is not followed; on Windows creating one needs
 administrator rights or developer mode, and the server never creates one. An existing file is kept unless the caller explicitly asks
-for it to be replaced, and the document an editor has open through `--follow` is never replaced. What
+for it to be replaced, and the document an editor has open through `--follow` is never replaced. A document is also changed only through
+`edit_aml_document`, and only one the server can reproduce byte for byte: it is parsed, written out
+again and compared with the file before any change is made, and a document that does not come back
+identical is refused rather than rewritten. An edit leaves every byte it did not touch alone, and
+it is refused if it would break the CAEX 3.0 schema or leave a reference dangling that resolved
+before. What
 is written is proved first: it is rendered, validated against the CAEX 3.0 schema the server carries,
 written beside the target, read back with the ordinary reader and run through the ordinary reference
 check, and a document the schema rejects or the check calls a problem is not written at all. The server prints the writable directories to stderr when it starts. The editor panel sets a write

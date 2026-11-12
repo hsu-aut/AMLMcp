@@ -3,6 +3,25 @@
 Versions with a tag were released; 0.1.3 and 0.1.7 existed only in the repository, and what they
 changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything listed below at once.
 
+## Unreleased
+
+### The server changes a document
+
+- `edit_aml_document` applies a list of operations to an existing CAEX 3.0 document, in order and
+  all or none: addElement, removeElement, renameElement, setClass, setRole, addLibraryClass,
+  setAttribute, removeAttribute, addInterface, removeInterface, addLink, removeLink. The first one
+  that cannot be applied ends the call with its number and the reason, and the file is not touched.
+- Everything the operations did not touch stays byte for byte as it was, including comments, line
+  endings, a byte order mark and the indentation the document came with. A document the server
+  cannot reproduce exactly is refused, naming what it cannot give back, rather than being silently
+  reformatted.
+- The answer is a diff on the model, not on the XML: elements with their paths, attributes with
+  their old and new values, links by the interfaces they join. A preview reports the same diff
+  without touching the disk and works without a write directory.
+- The schema and the reference check block what an edit introduces, not what the document already
+  had. A document that arrives with faults is the one an edit is asked to repair; what it brought
+  along is reported as a note.
+
 ## 0.2.0
 
 Not released yet.

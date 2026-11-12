@@ -3,8 +3,8 @@
 An MCP server for AutomationML. It lets a language model client read and navigate CAEX 3.0, CAEX 2.15
 and AMLX documents without loading the XML into its context, and create one.
 
-- Eleven tools over one open document: overview, tree, search, element card, neighbours, path, class
-  card, class list, reference check, show it in the editor, and write a new document
+- Twelve tools over one open document: overview, tree, search, element card, neighbours, path, class
+  card, class list, reference check, show it in the editor, write a new document, and change one
 - Resolves external libraries, class inheritance, mirror objects and object references
 - Every answer names IDs and paths, so a client can check each statement in the model
 
@@ -109,6 +109,7 @@ nuget.org the PlugIn Manager finds it by itself. The editor is not needed for an
 | `check_references` | Class paths that do not resolve, missing libraries, an alias whose library does not carry the class, links without partners, dangling references, mirrors without master, duplicate IDs with the elements behind them |
 | `show_in_editor` | Expands and selects one element in the AutomationML Editor the user is working in, so an answer becomes a place in their tree. The editor confirms; without an answer the tool reports that nothing was shown |
 | `write_aml_document` | Creates a document from a description, not from XML: the server renders the CAEX, generates every ID, writes the link partners in the form that resolves and adds the classes a description uses when it names no library. With `preview` it renders and checks without writing. It refuses a description that would not resolve, and writes nothing in that case |
+| `edit_aml_document` | Changes an existing document through a list of operations, applied in order and all or none: add, remove, rename, set a class or a role, set or remove an attribute, add or remove an interface, add or remove a link, add a class to a library. Everything the operations do not touch stays byte for byte as it was, and a document the server cannot reproduce exactly is refused rather than rewritten. The answer is a diff on the model. With `preview` it applies and checks without writing. It refuses an edit that would break the schema or leave a reference dangling that resolved before |
 
 Each tool returns text for the model and `structuredContent` for programs; the record types are in
 [`src/AmlMcp/Dto.cs`](src/AmlMcp/Dto.cs). There are two resources, `aml://documents` and

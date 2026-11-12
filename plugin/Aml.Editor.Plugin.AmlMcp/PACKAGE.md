@@ -19,7 +19,7 @@ The panel carries the server, so nothing else has to be installed.
 - **Questions to try.** Three questions about the document you just read, with the names of its own
   views and of the element that ties the most of them together.
 
-The assistant then works through eleven tools: an overview of the document, the containment tree, a
+The assistant then works through twelve tools: an overview of the document, the containment tree, a
 search, an element card with every link and reference, neighbours, the path between two elements,
 class cards, the class list, and a reference check. Every answer names element IDs and paths.
 
@@ -28,9 +28,10 @@ performs a step, and instead of leaving you to search an ID, it expands the hier
 the element in the editor. The panel answers every such request, so the assistant can tell you when
 the editor is closed or shows another document instead of claiming it pointed at something.
 
-The eleventh writes: **the assistant can create a new document**. Describe a plant or a process and
-it builds the CAEX, derives the IDs, and refuses anything that would not resolve. This one is off
-until you allow it, see below.
+The last two write. **The assistant can create a new document**: describe a plant or a process and
+it builds the CAEX, derives the IDs, and refuses anything that would not resolve. And it **can
+change an existing one**: a list of operations, applied all or none, where everything the
+operations did not touch stays exactly as it was. Both are off until you allow them, see below.
 
 ## What it reads
 
@@ -47,7 +48,7 @@ Nothing, until you tick **Let the assistant create new documents in this directo
 tick the assistant can still show you what it would write, in the same words the panel uses for a
 document that exists, and no file is touched by that.
 
-With the tick it may create new `.aml` files in that one directory and nowhere else. Each one is
+With the tick it may create and change `.aml` files in that one directory and nowhere else. Each one is
 rendered by the server, validated against the CAEX 3.0 schema and run through the same reference
 check the panel shows you, and a document that fails either is not written at all. An existing file
 is kept unless the assistant is told to replace it, and the document you have open in the editor is
