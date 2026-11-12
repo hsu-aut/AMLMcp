@@ -1,9 +1,16 @@
 # VDI 3682 process descriptions in the AutomationML MCP server
 
-Stage 4. Stages 1 to 3 taught the server to create, change and judge a CAEX
-document. All three speak CAEX. This stage teaches it one domain language on
-top: the formalised process description of VDI 3682, as the AutomationML
-community models it with the FPD library.
+Stage 4, in three parts that each end in something usable. Stages 1 to 3 taught
+the server to create, change and judge a CAEX document, and all three speak
+CAEX. This stage teaches it one domain language on top: the formalised process
+description of VDI 3682, as the AutomationML community models it with the FPD
+library.
+
+> This document is the second version. The first was checked by a builder who
+> had not seen the conversation, against the two VDI PDFs, the FPD library and
+> FPB.js, and several of its claims did not survive that. What changed, and
+> why, is in "What the first version got wrong" at the end. Read that section
+> before trusting any statement here that sounds obvious.
 
 ## Why
 
@@ -14,15 +21,14 @@ the result looks like AutomationML whether or not it is a process description.
 That is where a generative tool hallucinates: not in the words, in the
 structure.
 
-The structure, though, is small and fixed. The FPD library has nine roles, nine
-system unit classes, eight interfaces and two attribute types, and VDI 3682
-says exactly how they may be joined. If the server owns that, the model stops
-inventing structure and starts saying what the process is.
+The structure is small and fixed. The FPD library has nine roles, nine system
+unit classes, eight interfaces and two attribute types, and VDI 3682 says how
+they may be joined. If the server owns that, the model stops inventing
+structure and starts saying what the process is.
 
 The second reason is reuse. A library of sub-processes somebody has already
 checked turns "the assistant generated a plan" into "the assistant assembled a
-plan from parts that were approved". That is a different claim, and a defensible
-one.
+plan from parts that were approved".
 
 ## The vocabulary this builds on
 
@@ -36,215 +42,302 @@ From `VDI_FPD_DomainLibrary_v0.7.aml` (in the `fpb-aml-mapper` repository under
 | `VDI_FPD_InterfaceClassLib` | FPD_Port, FPD_FlowIn, FPD_FlowOut, FPD_ParallelFlowIn, FPD_ParallelFlowOut, FPD_AlternativeFlowIn, FPD_AlternativeFlowOut, FPD_Usage |
 | `VDI_FPD_AttributeTypeLib` | FPD_Identification, FPD_Characteristic |
 
-`FPD_Object`, which the others derive from, carries `Identification`
-(uniqueIdent, longName, shortName, versionNumber, revisionNumber),
-`Characteristics` and `ViewInformation` with `position/x`, `position/y`,
-`width` and `height`. Ports carry `PortCoordinate`, flows carry waypoints.
+Four facts about that library decide more of this design than anything in the
+standard does:
 
-Two consequences follow from that table and they shape everything below. The
-vocabulary is data, so it belongs in a file the server reads and not in its
-code. And the geometry is part of the published data model, so a document
-without it is incomplete, not merely plain.
+- **`FPD_Object` is not the root of everything.** `FPD_Process` derives from
+  `AutomationMLBaseRole/Structure` and carries neither identification nor
+  geometry. `FPD_SystemLimit` derives from nothing and carries identification
+  and geometry but no characteristics.
+- **Decomposition runs over three reference attributes, on instances:**
+  `FPD_ProcessOperator.refProcess` points at the child process,
+  `FPD_Process.refObj` points back at the operator, and
+  `FPD_State.refObj` points from a boundary state at the original state. Not
+  over classes.
+- **The geometry is in the library, not in the standard.** `FPD_Object` carries
+  `ViewInformation` with `position/x`, `position/y`, `width`, `height`, and
+  `FPD_Port` carries `PortCoordinate`. VDI 3682 Blatt 2 has no geometry at all.
+- **There is no attribute for a branch group**, and no waypoint attribute. The
+  mapper writes waypoints as `Waypoint_0`, `Waypoint_1` on the interface, not
+  on the flow, and an InternalLink cannot carry attributes anyway.
 
 ## Goals
 
 - A model describes a process in the words of VDI 3682 and the server renders
-  the CAEX: elements with their classes and roles, interfaces in the right
-  direction, links, the system limit, the identification and the geometry.
-- The server checks an existing document against VDI 3682 and names the rule
-  behind every finding, as `check_guidelines` does for the library conventions.
-- A process, or the inner process of one operator, can be put into a library as
-  a reusable part, and a new description can use that part by naming it and
-  saying which of its boundary states are which of the surrounding states.
-- A written file opens in FPB.js and shows the plan that was described. This is
-  the acceptance condition of the whole stage, not a hope attached to it.
+  the CAEX: elements with classes, roles, identification, characteristics,
+  geometry, interfaces in the right direction, links and the system limit.
+- The server checks a document against VDI 3682 using **the rule catalogue that
+  already exists**, with its IDs, so that two of this project's tools never
+  report the same fault under two numbers.
+- A process, or the inner process of one operator, can be stored as a reusable
+  part and copied into a new description, with an explicit mapping of its
+  boundary states.
+- A written file opens in FPB.js and shows the plan that was described. That is
+  the acceptance condition, not a hope attached to the end.
 
 ## Non-goals
 
 - Restructuring an existing plan. Renaming and changing attributes is what
-  `edit_aml_document` already does; moving an operator from one layer to
-  another is not in this stage.
-- Merging two finished plans into one. Saving a part and using it covers the
-  cases that matter; free merging needs an identity decision no machine may
-  make, and it waits until the pair above is in use.
+  `edit_aml_document` does; moving an operator between layers is not here.
+- Merging two finished plans. Storing a part and copying it covers what
+  matters; free merging needs an identity decision no machine may make.
 - VDI 3682 Blatt 3, which is a draft.
+- Older FPD library generations. Only `VDI_FPD_*` v0.7 and later are
+  understood; a document using the earlier `FPD_SystemUnitClassLib` without the
+  `VDI_` prefix is reported as not a process description this server knows.
 - A layout engine. One layered arrangement, good enough to read.
-- A general domain-pack mechanism. See "What this owes a second standard".
+- A pack loader. See "What this owes a second standard".
 
 ## Anti-goals
 
-Three things would make this stage a failure even with every tool in place:
+- **FPD names in the engine.** The moment `"FPD_ProcessOperator"` is a literal
+  in the rendering code, the next standard needs a second engine and a new
+  library version needs a new server release.
+- **A plan that renders but is not conform, or is conform but does not render.**
+- **A tool that guesses a mapping.** An unmapped boundary state is a refusal
+  that names it.
+- **A fourth numbering for the same rules.** The catalogue in FPB.js is the
+  authority for rule IDs.
 
-- **FPD names in the engine.** The moment `"FPD_ProcessOperator"` is a string
-  literal in the rendering code, the next standard needs a second engine, and a
-  new version of the library needs a new release of the server. The vocabulary
-  is read from the library file.
-- **A plan that renders but is not conform, or is conform but does not
-  render.** Either one makes the tool untrustworthy for its only two audiences,
-  the person reading the diagram and the person checking the standard.
-- **A tool that guesses a mapping.** When a part is used and two of its
-  boundary states are not assigned, the call is refused, naming them. A silent
-  guess produces a plan that is wrong in a way nobody sees.
+## The three parts
+
+Each is finished and useful on its own, and each can be stopped after.
+
+### Part A: writing a process
+
+The vocabulary reader, the description language, the renderer, the layout, the
+tool `write_fpb_process`, and the oracle for the cases that have no
+decomposition. After A, a model can describe a process and the user sees it in
+FPB.js. This is about half the work.
+
+### Part B: checking a process
+
+`check_fpb` with the catalogue ported from FPB.js. Needs A, because four of the
+rules are decided on the geometry that A writes.
+
+### Part C: decomposition and reuse
+
+`refProcess` and `refObj`, the copy machinery, `save_fpb_part`, and the layer
+rules. Needs A and B.
 
 ## Decisions
 
-These are mine. Each could be reversed without touching the rest.
+Mine, not the user's. Each could be reversed without touching the rest.
 
-1. **Three tools, not four.** `write_fpb_process`, `check_fpb`,
-   `save_fpb_part`. Using a part is not a tool of its own: a process operator in
-   a description may name a part and its state mapping, so composing is just
-   describing. Thirteen tools exist today; a standard that costs three is still
-   affordable, one that costs six is not.
+1. **Three tools:** `write_fpb_process` (A), `check_fpb` (B), `save_fpb_part`
+   (C). Using a part is not a tool of its own: an operator in a description may
+   name a part and its state mapping, so composing is just describing.
 2. **Flows are implicit.** A description names, per operator, its input states,
-   its output states and the resources it uses. A flow exists because a state is
-   named there. Nothing in the description can express a flow from a state to a
-   state, so the commonest structural error becomes unsayable rather than
-   caught. Alternative and parallel flows are a property of an input or output
-   entry (a kind and a group name), not a separate concept.
-3. **The geometry is written.** `ViewInformation` is filled for every object,
-   because the published library defines it and FPB.js draws from it. A simple
-   layered arrangement: input states left of their operator, output states
-   right, resources below, the system limit as the box around everything. Port
-   coordinates follow from the element box. Waypoints are left out in the first
-   pass; the renderer may route.
-4. **The vocabulary comes from the library file at runtime.** The server reads
+   its output states and the resources it uses. A flow exists because a state
+   is named there. A flow from a state to a state is therefore unsayable rather
+   than caught, and so is one from operator to operator.
+3. **A branch group lives in the description, not in the document.** The
+   library has no attribute for it; what survives into CAEX is the interface
+   class (`FPD_AlternativeFlowOut` and so on). `check_fpb` therefore checks what
+   the document can answer, which is rule C9, "parallel or alternative flows not
+   mixed with a normal flow", and not a cardinality of a group it cannot see.
+4. **The geometry is written, and it is not a rule of the standard.** Every
+   object gets `ViewInformation`, every flow interface a `PortCoordinate`,
+   because FPB.js draws from them and ignores inherited values. It is an
+   expectation of the library, so a missing geometry is reported by the library
+   side of the house, never by `check_fpb`.
+5. **Layered arrangement:** input states left of their operator, output states
+   right, resources below, the system limit as the box around the states and
+   operators but not around the resources, which belong outside it.
+6. **The vocabulary comes from the library file at runtime.** The server reads
    the FPD library the document references, or the one an option names, and
-   derives from it which class is a process operator, which interface is a flow
-   in, and so on. A document that references no FPD library is refused by
-   `write_fpb_process` and reported as "not a process description" by
-   `check_fpb`.
-5. **The library is referenced, not embedded.** A written plan carries an
-   ExternalReference to the FPD library, which is what the library conventions
-   ask for and what keeps one copy of the vocabulary in the world.
-6. **A saved part is a SystemUnitClass** derived from `FPD_ProcessOperator`, in
-   a library the caller names. Its boundary states become ExternalInterfaces on
-   the class; its internals stay as children. That is AutomationML's own reuse
-   mechanism and it needs no invention.
-7. **Using a part copies its internals with fresh IDs.** CAEX does not expand a
-   class reference on its own and tools differ in what they show, so a usable
-   document carries the structure. IDs are derived from the path, as every other
-   ID in this server is, so two runs of the same description produce the same
-   file.
-8. **The rule catalogue is derived from the standard, not from memory.** The
-   builder writes it with `VDI 3682-1-2015.pdf` and `VDI 3682-2-2015.pdf` open
-   (they are in `FPB.JS_Docs/Standards/Richtlinien-Arbeit/`), one entry per
-   rule, each with a number, a priority and what the server cannot decide.
-   Where this design and the standard disagree, the standard wins and the
-   deviation is written down with its reason.
-9. **Structural impossibilities are refused, incompleteness is reported.** A
-   description that cannot be a process description does not get written. A
-   plan that is merely unfinished, an operator with no output yet, is written
-   and reported, so that a model can build in several steps.
-10. **No dependency on the existing mapper.** `FpbMapper.Conversion` can map
-    already, but its input is the FPB.js tool format, which carries the editor's
-    own concerns and whose next version waits on a committee decision. This
-    server writes from its own description language and proves the result
-    against FPB.js through the oracle below.
+   derives which class is a process operator and which interface is a flow in.
+7. **The FPD library is referenced, not embedded**, and so are the three
+   documents it needs itself (the AutomationML base libraries,
+   `AutomationML_ObjectReferences` and `OMG_DD`), because the library's own
+   `RefAttributeType` paths are alias qualified.
+8. **Every attribute is written on the instance.** Identification with its five
+   fields, characteristics, geometry. FPB.js reads own attributes only and does
+   not resolve inheritance from an external class.
+9. **Decomposition follows the library:** the child process is a sibling
+   `InternalElement` under the same InstanceHierarchy, the operator points at it
+   with `refProcess`, the child points back with `refObj`, and a boundary state
+   is a second element with its own ID whose `refObj` names the original. The
+   importer of FPB.js collects processes flat under the hierarchy and skips
+   nested ones, so nesting them would make them invisible.
+10. **A stored part is a document, not a class.** It is copied into the target
+    plan, with fresh IDs derived from the path as everywhere here. A class
+    reference would be skipped by the importer, which only knows the seven FPD
+    classes, so the plan would render without the operator in it.
+11. **One write target per call**, as everywhere in this server.
+    `save_fpb_part` writes the part file and only reads the source document.
+12. **Rule IDs come from `FPB.JS/app/fpb/validation/ModelChecker.js`.** That
+    catalogue was derived from the standard and unified across three
+    repositories; a rule this server adds beyond it gets an ID outside that
+    range and says so.
+13. **No dependency on `FpbMapper.Conversion`.** Its input is the FPB.js tool
+    format, whose next version waits on a committee decision.
 
 ## The description a model fills
 
-One record, nested, in the shape the write and edit tools already use:
-
 ```
 FpbProcessSpec
-  Name                     the process
-  Description
+  Name, Description
   SystemLimit              name of the boundary; default: the process name
   Library                  path or alias of the FPD library
   States[]                 Name, Kind (Product | Energy | Information),
-                           Description, Characteristics[]
-  Resources[]              Name, Description
-  Operators[]              Name, Description,
-                           Inputs[]   StateName, Flow (normal | alternative | parallel), Group
-                           Outputs[]  StateName, Flow, Group
+                           Description, Identification?, Characteristics[]
+  Resources[]              Name, Description, Identification?
+  Operators[]              Name, Description, Identification?,
+                           Inputs[]   StateName, Flow (normal | alternative | parallel)
+                           Outputs[]  StateName, Flow
                            Uses[]     ResourceName
-                           Part       class path of a saved part, optional
-                           Map        inner state name -> outer state name, with Part
+                           Part       path of a stored part, optional, Part C
+                           Map        inner state -> outer state, with Part
 ```
 
-A state named in an operator's inputs but produced by no operator is a boundary
-state coming in; one produced but consumed by nobody is a boundary state going
-out. The server decides that; the description does not say it twice.
+A state named as an input but produced by no operator is a boundary state
+coming in; one produced but consumed by nobody is a boundary state going out.
+The server decides that; the description does not say it twice.
 
-## The rules `check_fpb` applies
+**Identification.** Blatt 2 Bild 4 makes unique identifier, long name, short
+name, version number and revision number mandatory, each exactly once. The
+server fills all five: the identifier from the path, long and short name from
+the given name, version 1 and revision 0, unless the caller supplies them. The
+standard also asks for a repeatable "reference to", which `FPD_Identification`
+of v0.7 does not have; that gap is recorded in the catalogue rather than
+invented around.
 
-A first list, to be checked against the two VDI PDFs and extended there. Each
-gets an ID, a priority and, where it is only half decidable, a note saying what
-was not looked at.
+## The rules of `check_fpb`
 
-| What | Priority |
-|---|---|
-| Every process operator has at least one input state and at least one output state | mandatory |
-| A state is joined only to process operators, never to another state | mandatory |
-| A technical resource is joined only through Usage, and only to process operators | mandatory |
-| Every element lies inside exactly one system limit | mandatory |
-| A flow that crosses the system limit runs through a boundary state | mandatory |
-| A state is exactly one of product, energy, information | mandatory |
-| Alternative or parallel flows of one operator form a group of at least two | mandatory |
-| Every object carries an identification with a unique identifier | mandatory |
-| The inner boundary states of a decomposed operator match its outer states | mandatory |
-| Names are unique within the plan | recommendation |
-| Every object carries a geometry | recommendation |
+The catalogue is ported from `ModelChecker.js`, which carries 27 rules with the
+IDs A2, A3, A4, B1, B2, B3, B6, C1 to C5, C9, D1, D7, D8, E5, F5, F8, F9, G1,
+G3, G4, G6 and their severities. The port keeps the IDs and the severity, and
+adds per rule, in the shape `GuidelineRules` already uses:
 
-## Reuse, in detail
+- `NotCheckable` with a reason, for what no file can answer,
+- `Decidable` for what a file could answer and this server does not check yet,
+- `Limits` for what is checked only in part.
 
-**Saving.** `save_fpb_part` takes a document, the process or the operator whose
-inner process is to be saved, a target library file and a name. It writes a
-SystemUnitClass derived from `FPD_ProcessOperator`, with the part's boundary
-states as `FPD_FlowIn` and `FPD_FlowOut` interfaces carrying the state's name,
-kind and identification, and the part's internals below it. The target library
-follows the library conventions, so `check_guidelines` has something to say
-about it and `setDescription` and `setVersion` can fix what it says.
+Three notes the port has to carry:
 
-**Using.** An operator with a `Part` is rendered as an element whose class is
-that part, whose internals are copied with fresh IDs, and whose inner boundary
-states are joined to the outer states named in `Map`. A boundary state the map
-does not mention is a refusal that names it. A map entry pointing at a state
-the plan does not have is a refusal too.
+- **The geometry rules** B1, B2, B3 and B6 are decided on coordinates. For a
+  document this server wrote that is close to circular, since it placed the
+  elements itself; their worth is in documents it reads.
+- **A3, A4 and G1** are milder here than the cardinalities of Blatt 2 Bild 2,
+  deliberately, because a model under construction does not reach them yet.
+  That decision was made in the FPB.js catalogue and is inherited, not retaken.
+- **The division of labour:** `check_references` answers whether the document
+  holds together, `check_guidelines` whether it is a decent library, `check_fpb`
+  whether it is a valid process description. A duplicate ID stays with
+  `check_references`; `check_fpb` does not report it again.
 
-**Layers.** The inner process stays a process of its own, as VDI 3682 and
-FPB.js understand decomposition, and the state identity across the layer is the
-one FPB.js already relies on: the same ID on both sides.
+Rules of the standard the catalogue does not cover, found during the check and
+to be added with new IDs outside the A to G range: that only process operators
+may be decomposed (Blatt 1, section 2), the identification letters P, E, I, O,
+T and S at the start of a short name (Blatt 1, page 9), and the structure of a
+characteristic from Blatt 2 Bilder 5 to 7, of which only the setpoint and its
+limits are checked today (E5).
+
+## Reuse, in detail (Part C)
+
+**Storing.** `save_fpb_part` takes a document, the process or the operator
+whose inner process is to be stored, and a target file. It writes that process
+as a document of its own, with its boundary states marked, its identification
+and its geometry. It is an FPB document, readable by everything that reads FPB
+documents, and `check_fpb` applies to it.
+
+**Using.** An operator with a `Part` is rendered as an ordinary
+`FPD_ProcessOperator`, and the part's content is copied in as the child process
+below the hierarchy, wired with `refProcess` and `refObj`. The inner boundary
+states get `refObj` to the outer states named in `Map`. A boundary state the
+map does not mention is a refusal that names it; a map entry pointing at a
+state the plan does not have is a refusal too.
 
 ## The oracle, which is the acceptance condition
 
-A document this server writes must come back unchanged in meaning through
-FPB.js's AML import: the same operators, the same states with the same kinds,
-the same flows, the same resources, the same decomposition. The import runs in
-Node, so the comparison runs as a test and not as a look at a screenshot.
+A document this server writes must come back unchanged in meaning through the
+AML import of FPB.js: the same operators, the same states with the same kinds,
+the same flows, the same resources, the same decomposition.
 
-The stage is finished when that test passes over a set of descriptions that
-covers: one operator with one input and one output; several operators in a
-chain; alternative and parallel flows; a technical resource; a boundary state in
-and out; a decomposed operator; and a plan assembled from a saved part.
+What this costs, named rather than discovered later:
 
-Until it passes, the stage is not done, however green everything else is.
+- **An export from FPB.js.** `fpbjs@2.1.1` exports only `AmlModule` under
+  `./aml`; `convertCaexToFpbJson` is not public. Either FPB.js gets an export
+  in a new version, or this repository takes a source dependency across repo
+  boundaries. The export is the cleaner of the two.
+- **A Node step in this repository**, which has none today; the nearest
+  precedent is the Python protocol test as its own CI step.
+- **A canonical expectation per case.** The importer is lenient: it skips
+  elements whose class it does not know and only warns about missing links, so
+  a document missing half of itself still imports. The comparison needs an
+  expected model per case, with IDs and timestamps masked, as the existing
+  oracle in FPB.js already does.
+- **Content, not text.** This server derives IDs with SHA-256 and UUID v8 from
+  paths; FPB.js and the C# mapper use SHA-5 over fixed prefixes. The files will
+  never be byte equal, so the oracle compares models.
 
-## Constraints
+The cases: one operator with one input and one output; a chain of operators; an
+alternative branch; a parallel branch; a technical resource; boundary states in
+and out; a decomposed operator (C); a plan assembled from a stored part (C).
 
-- .NET 10, the existing read and write fences, no new package dependency.
-- The FPD library file must be readable, which means it lies under `--root` or
-  is named by an option. Writing stays behind `--write`.
-- Everything a tool answers has both halves, text and structured, as every
-  other tool here does.
-- German for the conversation with the user, English for code, comments and
-  documents.
+## What this costs in the existing code
+
+- **`InterfaceSpec` has to grow.** It carries a name and a class today, and a
+  flow interface needs `PortCoordinate` and possibly waypoints. That is a
+  change in stage 1 code, small but real.
+- **Copying with fresh IDs does not exist.** Neither the writer nor the 14 edit
+  operations can do it. Part C brings it.
+- **New tools must be named in `ServerInstructions.cs`**, or a client that
+  loads tools on demand will not find them.
+- **`get_element` hides attributes whose name starts with `Waypoint`** unless
+  `includeLayout` is set. Whoever writes them should know they are invisible by
+  default in this server's own reader.
 
 ## What this owes a second standard
 
-Nothing yet, and that is deliberate. FPB is built in the shape a pack would
-have, the vocabulary in a file and the rules in a catalogue, but no pack loader
-is written. A pack format derived from one example fits the second example
-badly. Petri nets are the obvious second case, since they already exist here and
-have the same shape of typed nodes, typed edges and containment. When they go
-through the same layer, the format is proven rather than guessed, and that is
-the moment to extract it.
+Nothing yet, deliberately. FPB is built in the shape a pack would have, the
+vocabulary in a file and the rules in a catalogue, but no pack loader is
+written. A pack format derived from one example fits the second badly.
+
+What is already generic, and must stay so: no FPD literal in the engine, the
+rule catalogue as data with the three kinds of gap, the vocabulary read at
+runtime, the tools named after their domain rather than the mechanism.
+
+What a second standard would have to prove before the format is extracted:
+that typed nodes, typed edges, containment and a rule catalogue are enough.
+Petri nets are the obvious candidate, since `AMLPetriNet` exists and has that
+shape. Until then, a plugin cannot add tools anyway: the plugin starts the
+server and sets the fences, and everything a model can call lives in the
+server. "Add-on" therefore means "a pack this server loads", never "something
+beside it".
 
 ## What is left to the builder
 
-- The naming and ID scheme for the rendered elements, within the rule that IDs
-  come from paths.
+- The naming scheme of rendered elements, within the rule that IDs come from
+  paths.
 - The layout constants, and whether the system limit gets its own geometry.
-- Whether the geometry of a used part is taken over or laid out afresh.
-- How an identification's unique identifier is generated, and whether a caller
-  may supply one.
+- Whether the geometry of a copied part is taken over or laid out afresh.
+- Whether `check_fpb` reads the geometry as the truth about membership of the
+  system limit, or treats it as a weaker signal.
+
+## What the first version got wrong
+
+Recorded because the same mistakes are easy to make again.
+
+- **It invented eleven rules** while a catalogue of 27, derived from the
+  standard and unified across three repositories, already existed in FPB.js.
+- **It put every element inside the system limit.** Technical resources lie
+  outside it: Blatt 1 Bild 4, the library's own description of
+  `FPD_TechnicalResource`, and rule B3.
+- **It modelled a stored part as a SystemUnitClass** with the boundary states
+  as interfaces. The library expresses decomposition on instances through
+  `refProcess` and `refObj`, an interface class cannot carry the kind of a
+  state, and the importer of FPB.js skips any element whose class is not one of
+  the seven it knows, so such an operator would not appear at all.
+- **It claimed the identity of a boundary state across a layer is the same
+  ID.** It is two elements with different IDs and a `refObj` between them;
+  the same ID twice would not pass the CAEX schema.
+- **It called the geometry part of the published data model and then made a
+  rule of it.** VDI 3682 Blatt 2 has no geometry. The geometry is the AML
+  library's, which is why it is written and why it is not a rule of the
+  standard.
+- **It said waypoints hang on flows.** They hang on the interface, and v0.7 has
+  no attribute for them at all.
+- **It called the oracle a test that simply runs in Node.** It crosses a
+  package boundary, a repository boundary and a tool chain.
