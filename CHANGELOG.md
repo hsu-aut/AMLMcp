@@ -18,8 +18,10 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
 - The answer is a diff on the model, not on the XML: elements with their paths, attributes with
   their old and new values, links by the interfaces they join. A preview reports the same diff
   without touching the disk and works without a write directory.
+- An edit reads before it writes, so the read fence `--root` applies to it as well, preview
+  included.
 - The schema and the reference check block what an edit introduces, not what the document already
-  had. A document that arrives with faults is the one an edit is asked to repair; what it brought
+  had, and they count: a second fault with the same message is one this edit introduced. A document that arrives with faults is the one an edit is asked to repair; what it brought
   along is reported as a note.
 
 ## 0.2.0

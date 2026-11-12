@@ -33,7 +33,7 @@ administrator rights or developer mode, and the server never creates one. An exi
 for it to be replaced, and the document an editor has open through `--follow` is never replaced. A document is also changed only through
 `edit_aml_document`, and only one the server can reproduce byte for byte: it is parsed, written out
 again and compared with the file before any change is made, and a document that does not come back
-identical is refused rather than rewritten. An edit leaves every byte it did not touch alone, and
+identical is refused rather than rewritten. An edit reads the document before it changes it, so a document outside the readable directories is refused even for a preview: a directory given to `--write` but not to `--root` can be written into and not edited. An edit leaves every byte it did not touch alone, and
 it is refused if it would break the CAEX 3.0 schema or leave a reference dangling that resolved
 before. What
 is written is proved first: it is rendered, validated against the CAEX 3.0 schema the server carries,
