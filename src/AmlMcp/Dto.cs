@@ -139,3 +139,17 @@ internal static class Json
         WriteIndented = false,
     };
 }
+
+/// <summary>
+/// What an edit changed, or would change, on the model: elements by their path, attributes with
+/// their values, links by the interfaces they join. <paramref name="Touched"/> is the number of
+/// entries over all six lists, so a caller can tell "nothing changed" from "something did".
+/// </summary>
+public sealed record DiffInfo(
+    IReadOnlyList<string> AddedElements,
+    IReadOnlyList<string> RemovedElements,
+    IReadOnlyList<string> RenamedElements,
+    IReadOnlyList<string> ChangedAttributes,
+    IReadOnlyList<string> AddedLinks,
+    IReadOnlyList<string> RemovedLinks,
+    int Touched);

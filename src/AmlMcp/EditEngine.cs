@@ -293,13 +293,7 @@ public static class EditEngine
     }
 
     private static string IdFor(XElement parent, string name, string kind) =>
-        SpecIds.IdFor(SpecIds.KeyOf(PathOf(parent) + "/" + name, kind));
-
-    private static string PathOf(XElement node) =>
-        string.Join("/", node.AncestorsAndSelf()
-            .TakeWhile(e => e.Name != C + "CAEXFile")
-            .Select(AmlModel.NameOf)
-            .Reverse());
+        SpecIds.IdFor(SpecIds.KeyOf(AmlModel.DisplayPathOf(parent) + "/" + name, kind));
 
     private static McpException Fail(EditOperation op, int index, string message) =>
         new($"operation {index} ({op.Op}): {message} Nothing was written.");

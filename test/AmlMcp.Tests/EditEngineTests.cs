@@ -68,7 +68,7 @@ public sealed class EditEngineTests
         var (root, _) = Apply(Root(), new EditOperation("removeElement", Target: "Plant/Station1"));
 
         Assert.Null(Element(root, "Station1"));
-        Assert.Empty(root.Descendants().Where(e => e.Name.LocalName == "InternalLink"));
+        Assert.DoesNotContain(root.Descendants(), e => e.Name.LocalName == "InternalLink");
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class EditEngineTests
         var (root, _) = Apply(Root(),
             new EditOperation("removeAttribute", Target: "Plant/Station1", Name: "Capacity"));
 
-        Assert.Empty(Element(root, "Station1")!.Elements().Where(e => e.Name.LocalName == "Attribute"));
+        Assert.DoesNotContain(Element(root, "Station1")!.Elements(), e => e.Name.LocalName == "Attribute");
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class EditEngineTests
         Assert.Equal(2, Element(added, "Station2")!.Elements().Count(e => e.Name.LocalName == "ExternalInterface"));
 
         var (removed, _) = Apply(Root(), new EditOperation("removeInterface", Target: "Plant/Station1", Name: "Out"));
-        Assert.Empty(removed.Descendants().Where(e => e.Name.LocalName == "InternalLink"));
+        Assert.DoesNotContain(removed.Descendants(), e => e.Name.LocalName == "InternalLink");
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class EditEngineTests
     {
         var (root, _) = Apply(Root(), new EditOperation("removeLink", From: "Station1/Out", To: "Station2/In"));
 
-        Assert.Empty(root.Descendants().Where(e => e.Name.LocalName == "InternalLink"));
+        Assert.DoesNotContain(root.Descendants(), e => e.Name.LocalName == "InternalLink");
     }
 
     [Fact]
