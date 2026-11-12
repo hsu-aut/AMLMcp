@@ -467,13 +467,15 @@ public static class AmlTools
             sb.AppendLine($"    {group.Count()} place(s): {string.Join(", ", group.Take(5).Select(f => f.Where))}" +
                           (group.Count() > 5 ? ", ..." : ""));
             sb.AppendLine($"    {first.Problem}; expected: {first.Expected}");
+            if (first.Limits is { } limits) sb.AppendLine($"    not checked: {limits}");
         }
 
         sb.AppendLine();
         sb.AppendLine($"  {result.RulesChecked} rule(s) checked, {result.Mandatory} mandatory and " +
                       $"{result.Recommendations} recommended finding(s).");
-        sb.AppendLine($"  {result.RulesNotCheckable} further rule(s) cannot be decided from the file alone, " +
-                      "among them signing, publication and anything that needs the previous version.");
+        sb.AppendLine($"  {result.RulesNotCheckable} further rule(s) the server does not check, " +
+                      $"{result.RulesDecidableUnchecked} of which the file would answer; the rest need a signature, " +
+                      "another version of the library, its publication state or a judgement.");
         sb.Append($"  Source: {result.Source}.");
         return sb.ToString();
     }
@@ -487,10 +489,14 @@ public static class AmlTools
     {
         if (!GuidelineCheck.IsLibraryFile(m)) return null;
         var result = GuidelineCheck.Run(m);
-        return result.Mandatory == 0
-            ? null
-            : $"The document breaks {result.Mandatory} mandatory rule(s) of the AutomationML library " +
-              "conventions. It was written all the same; check_guidelines lists them.";
+        if (result.Mandatory == 0) return null;
+
+        // Findings, not rules: ninety places against one rule are one broken rule. Naming the
+        // rules is what lets the model decide whether it can do anything about them.
+        var rules = result.Findings.Where(f => f.Priority == "mandatory")
+            .Select(f => f.Rule).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        return $"The document has {result.Mandatory} mandatory finding(s) against the AutomationML library " +
+               $"conventions ({string.Join(", ", rules)}). It was written all the same; check_guidelines lists them.";
     }
 
     [McpServerTool(Name = "write_aml_document", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]

@@ -119,21 +119,27 @@ document holds together, which is the standard's own question and the one that g
 one asks whether the document is a library anyone else would want to use, which the AutomationML
 association has written down with an ID and a priority per rule.
 
-The catalogue in [`src/AmlMcp/GuidelineRules.cs`](src/AmlMcp/GuidelineRules.cs) carries all 49
-rules of both documents. The server decides 25 of them from the file and its name; the other 24
-need a signature, the previous version of the library, the association's publication state or a
-judgement about intent, and each of those says so instead of being left out. The answer repeats
-both counts, so a clean result is not mistaken for a clean document.
+The catalogue in [`src/AmlMcp/GuidelineRules.cs`](src/AmlMcp/GuidelineRules.cs) carries all 66
+rules of the guideline. The server decides 26 of them from the file and its name; the rest need a
+signature, another version of the library, the association's publication state or a judgement about
+intent, and each of those says so instead of being left out. Two of them the file would answer and
+the server does not check yet; those are counted apart, because calling them undecidable would be
+the same lie as leaving them out. The answer repeats every count, so a clean result is not mistaken
+for a clean document.
+
+A rule that is only half decidable says so in its finding. PascalCasing, for instance, is judged by
+the first letter and the separators, because `Rollconveyor` and `Roboter` differ only in a word
+boundary that the name does not record.
 
 A finding never refuses anything. Roughly a third of the rules are recommendations, most documents
 are not libraries at all, and a server that refused legal CAEX over a convention would be the first
 thing anyone turns off. A write or an edit that produced a library with mandatory findings says so
 in one line and points here.
 
-Sources: *AutomationML Guideline fuer Bibliotheksentwicklung* V1.4.6 (2025-02) for the naming rules,
-which is the newer document but is published only up to its section 1.4, and *Conventions for
-modelling AutomationML libraries* V1.0.0 (2023-11) for the rest. Neither is part of this
-repository.
+Source: *AutomationML Guideline fuer Bibliotheksentwicklung* V1.4.6 (2025-02), in full. Its English
+edition, *Conventions for modelling AutomationML libraries* V1.0.0 (2023-11), is older and does not
+carry the extension families, the version references or the rule about globally unique IDs. Neither
+document is part of this repository.
 
 Each tool returns text for the model and `structuredContent` for programs; the record types are in
 [`src/AmlMcp/Dto.cs`](src/AmlMcp/Dto.cs). There are two resources, `aml://documents` and

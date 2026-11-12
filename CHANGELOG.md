@@ -13,9 +13,11 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
   types, whether units fit their data types, and where external libraries are kept.
 - Every finding names the rule it comes from, with its priority and what the rule asks for instead,
   so it can be looked up and argued with.
-- The catalogue carries all 49 rules of both source documents. 25 are decided from the file and its
-  name; the other 24 say what is missing instead of being left out, and the answer repeats both
-  counts so that a clean result is not mistaken for a clean document.
+- The catalogue carries all 66 rules of the guideline. 26 are decided from the file and its name;
+  the rest say what is missing instead of being left out, two of them because the server does not
+  check them yet rather than because the file is silent. The answer repeats every count, so that a
+  clean result is not mistaken for a clean document.
+- A rule that is only half decidable says in its finding what was not looked at.
 - Nothing here refuses anything. A write or an edit that produced a library with mandatory findings
   says so in one line and names the tool.
 

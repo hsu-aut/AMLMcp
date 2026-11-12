@@ -180,7 +180,8 @@ public sealed record GuidelineFindingInfo(
     string Requirement,
     string Where,
     string Problem,
-    string Expected);
+    string Expected,
+    string? Limits);
 
 /// <summary>
 /// What a document makes of the AutomationML library conventions. The counts matter as much as the
@@ -193,6 +194,7 @@ public sealed record GuidelineInfo(
     bool Ok,
     int RulesChecked,
     int RulesNotCheckable,
+    int RulesDecidableUnchecked,
     int Mandatory,
     int Recommendations,
     IReadOnlyList<GuidelineFindingInfo> Findings,

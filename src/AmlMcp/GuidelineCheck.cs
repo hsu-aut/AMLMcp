@@ -31,10 +31,11 @@ public static class GuidelineCheck
     /// <summary>A_NM_01: what a library says about where it comes from.</summary>
     internal static IEnumerable<Finding> Identification(AmlModel m)
     {
-        // A_NM_02 governs a document with several library collections, and which libraries form a
-        // collection is not written down anywhere, so only the single-library case is decidable.
+        // V1.4.6 asks the same six fields of a single library and of a collection of them, so a
+        // file with several libraries is checked as that collection. Storing several independent
+        // collections in one document is not allowed, which is why one entry is enough.
         var libraries = GuidelineNames.Libraries(m).ToList();
-        if (libraries.Count != 1) yield break;
+        if (libraries.Count == 0) yield break;
 
         var file = Path.GetFileName(m.FilePath);
         var origin = m.Root.Elements(C + "SourceDocumentInformation").FirstOrDefault();
@@ -65,6 +66,17 @@ public static class GuidelineCheck
             foreach (var cls in library.Descendants().Where(e => ClassKinds.Contains(e.Name.LocalName)))
                 foreach (var finding in Version(cls, "A_V_02", AmlModel.DisplayPathOf(cls), "the class"))
                     yield return finding;
+
+            // An attribute type is versioned under A_AE_ME_05 rather than A_V_02, but a version it
+            // does carry has to read like one.
+            foreach (var type in library.Descendants().Where(e => e.Name.LocalName == "AttributeType"))
+            {
+                var version = type.Elements(C + "Version").FirstOrDefault()?.Value;
+                if (!string.IsNullOrWhiteSpace(version) && !GuidelineNames.IsSemanticVersion(version.Trim()))
+                    yield return new Finding("A_V_03", GuidelineNames.Where(type),
+                        $"the version reads '{version.Trim()}'",
+                        "major.minor.patch, with an optional pre-release tag such as 1.0.0-alpha0.1");
+            }
         }
     }
 
@@ -106,9 +118,17 @@ public static class GuidelineCheck
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        // Inside an AMLX container the libraries travel with the document, which the rule names as
+        // the alternative to keeping copies in a folder.
+        if (m.IsContainer) yield break;
+
         foreach (var reference in m.ExternalRefs)
         {
             var where = reference.Alias.Length > 0 ? reference.Alias : reference.Path;
+
+            // A VersionReference names a file that need not exist, and A_S_4 asks for the server
+            // path an offline copy came from. Both are absolute on purpose.
+            if (IsVersionOrExtensionReference(m, reference.Alias)) continue;
 
             if (!seen.Add(reference.Alias))
             {
@@ -128,16 +148,72 @@ public static class GuidelineCheck
                 continue;
             }
 
-            var normalised = reference.Path.Replace('\\', '/').TrimStart('.', '/');
-            if (!normalised.StartsWith(ExternalLibraryFolder + "/", StringComparison.OrdinalIgnoreCase))
+            // Only the leading "./" goes; the dots that matter are the ones that climb out.
+            var normalised = reference.Path.Replace('\\', '/');
+            while (normalised.StartsWith("./", StringComparison.Ordinal)) normalised = normalised[2..];
+            // The rule's own figure keeps the author's libraries in a folder beside
+            // _AMLExternalLibraries, and nothing in a file says which of the two a library is. What
+            // is left is a reference that climbs out of the document folder: that one is a copy of
+            // somebody else's library, wherever it was fetched from.
+            if (normalised.StartsWith("..", StringComparison.Ordinal))
                 yield return new Finding("A_S_1", where,
-                    $"the path '{reference.Path}' does not lead into {ExternalLibraryFolder}",
+                    $"the path '{reference.Path}' leads out of the document folder",
                     $"a copy under {ExternalLibraryFolder} beside the document, referenced from there");
         }
     }
 
+    /// <summary>
+    /// A reference that does not stand for a library to load: a VersionReference (Description
+    /// VersionRef, sections 1.7.5) or an ExtensionReference (Version Extension, section 1.6.3).
+    /// </summary>
+    private static bool IsVersionOrExtensionReference(AmlModel m, string alias)
+    {
+        var element = m.Root.Elements(C + "ExternalReference")
+            .FirstOrDefault(e => string.Equals((string?)e.Attribute("Alias"), alias, StringComparison.Ordinal));
+        if (element is null) return false;
+
+        var description = element.Elements(C + "Description").FirstOrDefault()?.Value.Trim();
+        var version = element.Elements(C + "Version").FirstOrDefault()?.Value.Trim();
+        return string.Equals(description, "VersionRef", StringComparison.OrdinalIgnoreCase)
+            || version is not null
+            && (version.Equals("Extension", StringComparison.OrdinalIgnoreCase)
+                || version.Equals("NewVersion", StringComparison.OrdinalIgnoreCase)
+                || version.Equals("OldVersion", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool IsAbsolute(string path) =>
         path.Length > 0 && (Path.IsPathRooted(path) || path.Contains(':'));
+
+    /// <summary>A_AE_ME_07: every library, class and attribute type carries a unique ID.</summary>
+    internal static IEnumerable<Finding> Identity(AmlModel m)
+    {
+        var kinds = ClassKinds.Append("AttributeType").ToArray();
+        var subjects = GuidelineNames.Libraries(m)
+            .Concat(m.Root.Descendants().Where(e => kinds.Contains(e.Name.LocalName)))
+            .ToList();
+
+        var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var subject in subjects)
+        {
+            var where = AmlModel.DisplayPathOf(subject);
+            var id = ((string?)subject.Attribute("ID") ?? "").Trim();
+
+            if (id.Length == 0)
+            {
+                yield return new Finding("A_AE_ME_07", where,
+                    $"the {subject.Name.LocalName} carries no ID",
+                    "a globally unique ID, which referring by ID instead of by path depends on");
+                continue;
+            }
+
+            if (seen.TryGetValue(id, out var other))
+                yield return new Finding("A_AE_ME_07", where,
+                    $"the ID {id} is already carried by {other}",
+                    "an ID no other library, class or attribute type carries");
+            else
+                seen[id] = where;
+        }
+    }
 
     /// <summary>
     /// Every rule that has a subject in this document, collected and sorted. The scope decides
@@ -156,11 +232,13 @@ public static class GuidelineCheck
             .Concat(Versions(m))
             .Concat(Structure(m))
             .Concat(AttributeRules(m))
+            .Concat(Identity(m))
             .Concat(ExternalLibraries(m))
             .Where(f => asLibrary || !AboutAPublishedLibrary.Contains(f.Rule))
             .Select(f => new GuidelineFindingInfo(f.Rule,
                 GuidelineRules.ById(f.Rule).Priority == RulePriority.Mandatory ? "mandatory" : "recommendation",
-                GuidelineRules.ById(f.Rule).Requirement, f.Where, f.Problem, f.Expected))
+                GuidelineRules.ById(f.Rule).Requirement, f.Where, f.Problem, f.Expected,
+                GuidelineRules.ById(f.Rule).Limits))
             .OrderBy(f => f.Priority, StringComparer.Ordinal)
             .ThenBy(f => f.Rule, StringComparer.Ordinal)
             .ThenBy(f => f.Where, StringComparer.Ordinal)
@@ -174,7 +252,8 @@ public static class GuidelineCheck
             asLibrary ? "library" : "project",
             findings.Count == 0,
             checkedRules,
-            GuidelineRules.All.Count - GuidelineRules.Checkable.Count,
+            GuidelineRules.All.Count - checkedRules,
+            GuidelineRules.DecidableButUnchecked.Count,
             findings.Count(f => f.Priority == "mandatory"),
             findings.Count(f => f.Priority == "recommendation"),
             findings,
@@ -235,14 +314,22 @@ public static class GuidelineCheck
                     "a Description element, in English for a library meant to be published");
         }
 
+        // These rules govern what a library publishes. An attribute of an instance carries the
+        // name, type and unit its class gave it, and the person reading the plant model cannot
+        // change them there.
         foreach (var attribute in m.Root.Descendants()
-                     .Where(e => e.Name.LocalName is "Attribute" or "AttributeType"))
+                     .Where(e => e.Name.LocalName is "Attribute" or "AttributeType")
+                     .Where(AmlModel.IsInClassLibrary))
         {
             var where = GuidelineNames.Where(attribute);
             var isType = attribute.Name.LocalName == "AttributeType";
             var dataType = (string?)attribute.Attribute("AttributeDataType");
             var unit = (string?)attribute.Attribute("Unit");
             var structured = attribute.Elements(C + "Attribute").Any();
+            // A structure member takes its type and its unit from the attribute above it, which is
+            // how the association's own base library writes Cardinality with MinOccur and MaxOccur.
+            var member = attribute.Ancestors().TakeWhile(a => a.Name.LocalName is "Attribute" or "AttributeType")
+                .Any(a => !string.IsNullOrWhiteSpace((string?)a.Attribute("RefAttributeType")));
 
             if (!string.IsNullOrWhiteSpace(dataType) && !IsBuiltInDataType(dataType))
                 yield return new Finding("A_NKA_02", where,
@@ -281,29 +368,49 @@ public static class GuidelineCheck
                         "a Description and a data type on every attribute type");
             }
 
-            if (structured || IsStringType(dataType))
+            if (member)
+            {
+                // Its type and unit are the business of the attribute type above it.
+            }
+            else if (structured || IsStringType(dataType))
             {
                 if (!string.IsNullOrWhiteSpace(unit))
                     yield return new Finding("A_AE_ME_04", where,
                         $"a {(structured ? "structured" : "string")} attribute carries the unit '{unit}'",
                         "the unit left empty, since it cannot be evaluated here");
             }
-            else if (IsNumeric(dataType) && string.IsNullOrWhiteSpace(unit))
-            {
-                yield return new Finding("A_AE_ME_04", where,
-                    $"the numeric attribute '{AmlModel.NameOf(attribute)}' carries no unit",
-                    "a unit, or the marker ilb when it is left blank on purpose");
-            }
+            // The other half of A_AE_ME_04, a numeric attribute that carries no unit, is not
+            // reported: V1.4.6 asks for the unit "soweit verfuegbar", and whether a unit exists for
+            // a count such as MaxOccur is not something the file says.
 
-            // A_AE_ME_02 is about the classes a library publishes; an attribute on an instance
-            // inherits its type from the class it came from.
-            if (!isType && AmlModel.IsInClassLibrary(attribute)
+            // A_AE_ME_02 says "In CAEX 3.0", and an attribute inherits its type from the one it
+            // overrides in a base class or from the attribute it is a member of.
+            if (!isType && !member
+                && m.SchemaVersion.StartsWith('3')
                 && attribute.Ancestors().FirstOrDefault(a => a.Name.LocalName is "RoleClass" or "InterfaceClass") is not null
-                && string.IsNullOrWhiteSpace((string?)attribute.Attribute("RefAttributeType")))
+                && string.IsNullOrWhiteSpace((string?)attribute.Attribute("RefAttributeType"))
+                && !InheritedFromABaseClass(m, attribute))
                 yield return new Finding("A_AE_ME_02", where,
                     "the attribute is not derived from an attribute type",
                     "RefAttributeType pointing at an attribute type in an attribute type library");
         }
+    }
+
+    /// <summary>
+    /// Whether a class the attribute's owner builds on already carries an attribute of that name.
+    /// A derived class that only overrides a value writes no RefAttributeType, and that is what the
+    /// AutomationML Editor produces.
+    /// </summary>
+    private static bool InheritedFromABaseClass(AmlModel m, XElement attribute)
+    {
+        if (attribute.Parent is not { } owner) return false;
+        var basePath = (string?)owner.Attribute("RefBaseClassPath");
+        if (string.IsNullOrWhiteSpace(basePath)) return false;
+
+        var name = AmlModel.NameOf(attribute);
+        return m.ClassChain(basePath, owner)
+            .Any(c => c.Element.Elements(C + "Attribute")
+                .Any(a => string.Equals(AmlModel.NameOf(a), name, StringComparison.Ordinal)));
     }
 
     private static bool IsStringType(string? dataType) =>

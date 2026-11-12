@@ -24,7 +24,7 @@ public sealed class GuidelineToolTests : IDisposable
           {origin}
         {body}
         </CAEXFile>
-        """;
+        """.ReplaceLineEndings();
 
     private DocumentStore Store() =>
         new(ServerOptions.Parse(["--root", _ws.Dir, "--write", _ws.Dir]));
@@ -35,7 +35,7 @@ public sealed class GuidelineToolTests : IDisposable
         var attributes = string.Join("\n", Enumerable.Range(1, 3)
             .Select(i => $"""      <Attribute Name="value{i}" AttributeDataType="xs:double" Unit="m" />"""));
         return _ws.Write("HSPF_MasterClass_RoleClassLib_AMLEd2_1.0.0.aml", Document($"""
-          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" ID="l-1">
             <Description>Roles.</Description>
             <Version>1.0.0</Version>
             <RoleClass Name="Roboter" ID="r-1">
@@ -70,7 +70,7 @@ public sealed class GuidelineToolTests : IDisposable
     {
         var text = Answer.Text(Answer.Ok(AmlTools.CheckGuidelines(Store(), ThreeUntyped())));
 
-        Assert.Contains("24", text, StringComparison.Ordinal);
+        Assert.Contains("40", text, StringComparison.Ordinal);
         Assert.Contains("V1.4.6", text, StringComparison.Ordinal);
     }
 
@@ -102,7 +102,7 @@ public sealed class GuidelineToolTests : IDisposable
     public void A_clean_library_is_reported_as_clean()
     {
         var path = _ws.Write("HSPF_MasterClass_RoleClassLib_AMLEd2_1.0.0.aml", Document("""
-          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" ID="l-1">
             <Description>Roles.</Description>
             <Version>1.0.0</Version>
           </RoleClassLib>
@@ -137,7 +137,7 @@ public sealed class GuidelineToolTests : IDisposable
         // One library, badly named file, no version, no description, a class that carries its
         // type, attributes with no type behind them, and three kinds of broken reference.
         yield return ("mylib.aml", """
-          <ExternalReference Alias="a" Path="libs/One.aml" />
+          <ExternalReference Alias="a" Path="../libs/One.aml" />
           <ExternalReference Alias="b" Path="C:/libs/Two.aml" />
           <ExternalReference Alias="a" Path="_AMLExternalLibraries/Three.aml" />
           <RoleClassLib Name="mylib">

@@ -22,24 +22,26 @@ person can argue with it.
 
 ## Source
 
-**Authoritative:** *Conventions for modelling AutomationML libraries*, V1.0.0,
-AutomationML e.V., November 2023 (English, complete, 12 pages). 48 rules in
-eleven tables, each with an ID, a requirement, a motivation and a priority of
-either Mandatory or Recommendation.
+**Authoritative:** *AutomationML Guideline für Bibliotheksentwicklung*, V1.4.6,
+AutomationML e.V., February 2025 (German, 21 pages, complete). 66 rules in
+sixteen tables, each with an ID, a requirement, a motivation and a priority of
+either Pflicht or Empfehlung.
 
-**Newer where it is published:** *AutomationML Guideline für
-Bibliotheksentwicklung*, V1.4.6, February 2025 (German). Its table of contents
-runs to page 21; the public file stops after section 1.4. Sections 1.2 to 1.4
-are therefore the newer statement of the naming rules and are taken from it;
-everything from versioning onwards is taken from the English V1.0.0.
+Its English edition, *Conventions for modelling AutomationML libraries* V1.0.0
+of November 2023, is older and narrower: it has none of the extension families
+(A_NKE_*, A_ENKD_*, A_EKM_*), none of the version-reference rules (A_RV_*,
+A_VR_*, AV_V_08, AV_V_09) and not A_AE_ME_07, the globally unique ID. Where the
+two differ in wording, V1.4.6 wins. A first version of this catalogue was built
+from the English edition in the belief that the German file broke off after its
+section 1.4; it does not, and the resulting catalogue was wrong about its own
+coverage.
 
-Where the two number the same ground differently, the catalogue uses the ID as
-each document prints it, including the association's own collision between the
-structuring rules A_S_01 to A_S_03 and the saving rules A_S_1 to A_S_3. The
-catalogue does not invent IDs and does not renumber.
+V1.4.6 numbers both its structuring rules (section 1.4) and its saving rules
+(section 2.3) A_S_01 and upwards. The saving rules therefore keep the
+single-digit spelling A_S_1 to A_S_4 the English edition gives them, and say so
+in their entries. Nothing else is renumbered.
 
-Neither PDF is committed. The catalogue cites title, version and date, and
-every rule carries which document it came from.
+Neither PDF is committed. The catalogue cites title, version and date.
 
 ## Goals
 
@@ -100,10 +102,11 @@ the rest.
    the model learns of them at the moment it wrote the thing.
 4. **The catalogue is data in one file**, rule text beside the check, so the
    next version of the guideline is a diff in one place.
-5. **Every rule entry carries why it is not checked**, when it is not. The
-   catalogue is the complete list of 49 entries; the checker implements 25 of
-   them. A gap that is written down can be closed; a gap that is silent is a
-   lie about coverage.
+5. **Every rule entry carries why it is not checked**, when it is not, and a
+   rule the file could answer is counted apart from one nothing could answer.
+   The catalogue is the complete list of 66 entries; the checker implements 26
+   of them and names two more as decidable but unchecked. A gap that is written
+   down can be closed; a gap that is silent is a lie about coverage.
 6. **Casing is checked to the edge of what is decidable and no further:**
    a separator (`_`, `-`, space) where the convention allows none, a first
    letter in the wrong case, an empty component. Word boundaries inside a
@@ -122,7 +125,7 @@ the rest.
 
 ## What the checker covers
 
-25 of the 49 rules are decidable from the document and its file name:
+26 of the 66 rules are decided from the document and its file name:
 
 | Area | Rules |
 |------|-------|
@@ -133,12 +136,22 @@ the rest.
 | Attribute names and units | A_NKA_01, A_NKA_02, A_NKA_03, A_NKA_04 |
 | Versioning | A_V_01, A_V_02, A_V_03 |
 | Structuring | A_S_02 |
-| Modelling | A_AE_ME_01, A_AE_ME_02, A_AE_ME_03, A_AE_ME_04, A_AE_ME_05 |
+| Modelling | A_AE_ME_01 to A_AE_ME_05, A_AE_ME_07 |
 | Saving and external libraries | A_S_1, A_S_2, A_S_3 |
 
-The other 24 need a signature, a second version of the document, the
+The other 40 need a signature, a second version of the document, the
 association's publication state, or a judgement about intent. They are in the
-catalogue with that reason.
+catalogue with that reason, and the two among them the file would answer
+(A_RV_02 and A_VR_01) are counted apart from the rest.
+
+Several of the 26 are decided only in part, and each of those says in its
+finding what was not looked at: casing is judged by the first letter and the
+separators, A_AE_ME_04 reports a unit on a string attribute but not a missing
+unit on a numeric one (V1.4.6 asks for that one only "soweit verfügbar"), and
+A_S_1 reports only a reference that climbs out of the document folder, because
+the rule's own figure keeps the author's libraries in a folder beside
+`_AMLExternalLibraries` and nothing in a file says which of the two a library
+is.
 
 ## What this owes the editor front
 

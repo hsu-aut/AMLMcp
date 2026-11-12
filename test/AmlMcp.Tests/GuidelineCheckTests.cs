@@ -289,8 +289,10 @@ public sealed class GuidelineCheckTests
         Assert.Contains("empty", finding.Expected, StringComparison.OrdinalIgnoreCase);
     }
 
+    // V1.4.6 asks for the unit of a numeric attribute "soweit verfuegbar". Whether one exists for
+    // a count such as MaxOccur is not in the file, so this half of the rule is not reported.
     [Fact]
-    public void A_numeric_attribute_without_a_unit_is_a_finding()
+    public void A_numeric_attribute_without_a_unit_is_not_reported()
     {
         var m = Types("""
                 <AttributeType Name="speedValue" ID="at-1" AttributeDataType="xs:double">
@@ -299,8 +301,7 @@ public sealed class GuidelineCheckTests
                 </AttributeType>
             """);
 
-        var finding = Assert.Single(GuidelineCheck.AttributeRules(m));
-        Assert.Equal("A_AE_ME_04", finding.Rule);
+        Assert.Empty(GuidelineCheck.AttributeRules(m));
     }
 
     [Fact]
@@ -362,10 +363,10 @@ public sealed class GuidelineCheckTests
     // ------------------------------------------------------------------ external libraries
 
     [Fact]
-    public void An_external_library_belongs_in_the_AMLExternalLibraries_folder()
+    public void An_external_library_from_outside_the_document_folder_belongs_in_AMLExternalLibraries()
     {
         var m = Model("""
-              <ExternalReference Alias="Base" Path="libs/AutomationML_ComponentBase_RoleClassLib.aml" />
+              <ExternalReference Alias="Base" Path="../libs/AutomationML_ComponentBase_RoleClassLib.aml" />
               <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" />
             """);
 
@@ -422,7 +423,7 @@ public sealed class GuidelineCheckTests
     // ------------------------------------------------------------------ the whole run
 
     private const string CleanLibrary = """
-          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib">
+          <RoleClassLib Name="HSPF_MasterClass_RoleClassLib" ID="l-1">
             <Description>Roles of the master class library.</Description>
             <Version>1.0.0</Version>
             <RoleClass Name="Roboter" ID="r-1">
@@ -505,12 +506,13 @@ public sealed class GuidelineCheckTests
     {
         var result = GuidelineCheck.Run(Model(CleanLibrary));
 
-        Assert.Equal(24, result.RulesNotCheckable);
-        Assert.Equal(25, result.RulesChecked);
+        Assert.Equal(40, result.RulesNotCheckable);
+        Assert.Equal(26, result.RulesChecked);
+        Assert.Equal(2, result.RulesDecidableUnchecked);
         Assert.Contains("V1.4.6", result.Source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_project_checks_fewer_rules_and_says_so()
-        => Assert.Equal(16, GuidelineCheck.Run(Model(CleanLibrary), library: false).RulesChecked);
+        => Assert.Equal(17, GuidelineCheck.Run(Model(CleanLibrary), library: false).RulesChecked);
 }

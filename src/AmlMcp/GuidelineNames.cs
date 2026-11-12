@@ -251,8 +251,11 @@ public static class GuidelineNames
     /// <summary>A_NKA_01: how an attribute or an attribute type is named.</summary>
     public static IEnumerable<Finding> AttributeNames(AmlModel m)
     {
+        // The guideline governs libraries. An attribute of an instance carries the name its class
+        // gave it, and whoever reads the plant model cannot change it there.
         foreach (var attribute in m.Root.Descendants()
-                     .Where(e => e.Name.LocalName is "Attribute" or "AttributeType"))
+                     .Where(e => e.Name.LocalName is "Attribute" or "AttributeType")
+                     .Where(AmlModel.IsInClassLibrary))
         {
             var name = AmlModel.NameOf(attribute);
             if (IsCamelCase(name)) continue;
