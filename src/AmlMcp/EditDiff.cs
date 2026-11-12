@@ -26,25 +26,57 @@ public static class EditDiff
 
         var renamed = new List<string>();
         var attributes = new List<string>();
+        var classes = new List<string>();
+        var roles = new List<string>();
+        var addedInterfaces = new List<string>();
+        var removedInterfaces = new List<string>();
         foreach (var id in was.Keys.Intersect(now.Keys))
         {
             var left = was[id];
             var right = now[id];
+            var where = AmlModel.PathOf(right);
             if (!string.Equals(AmlModel.NameOf(left), AmlModel.NameOf(right), StringComparison.Ordinal))
                 renamed.Add($"{AmlModel.PathOf(left)}: '{AmlModel.NameOf(left)}' is now '{AmlModel.NameOf(right)}'");
             attributes.AddRange(Attributes(left, right));
+
+            var wasClass = (string?)left.Attribute("RefBaseSystemUnitPath");
+            var nowClass = (string?)right.Attribute("RefBaseSystemUnitPath");
+            if (!string.Equals(wasClass, nowClass, StringComparison.Ordinal))
+                classes.Add($"{where}: class {Shown(wasClass)} to {Shown(nowClass)}");
+
+            var wasRole = Role(left);
+            var nowRole = Role(right);
+            if (!string.Equals(wasRole, nowRole, StringComparison.Ordinal))
+                roles.Add($"{where}: role {Shown(wasRole)} to {Shown(nowRole)}");
+
+            var wasInterfaces = Interfaces(left);
+            var nowInterfaces = Interfaces(right);
+            addedInterfaces.AddRange(nowInterfaces.Except(wasInterfaces, StringComparer.Ordinal)
+                .Select(name => where + "/" + name));
+            removedInterfaces.AddRange(wasInterfaces.Except(nowInterfaces, StringComparer.Ordinal)
+                .Select(name => where + "/" + name));
         }
+
+        var classesWas = Classes(before);
+        var classesNow = Classes(after);
+        var addedClasses = classesNow.Keys.Except(classesWas.Keys)
+            .Select(id => classesNow[id]).Order(StringComparer.Ordinal).ToList();
+        var removedClasses = classesWas.Keys.Except(classesNow.Keys)
+            .Select(id => classesWas[id]).Order(StringComparer.Ordinal).ToList();
 
         var linksBefore = Links(before);
         var linksAfter = Links(after);
         var addedLinks = linksAfter.Where(l => !linksBefore.ContainsKey(l.Key)).Select(l => l.Value).Order(StringComparer.Ordinal).ToList();
         var removedLinks = linksBefore.Where(l => !linksAfter.ContainsKey(l.Key)).Select(l => l.Value).Order(StringComparer.Ordinal).ToList();
 
-        renamed.Sort(StringComparer.Ordinal);
-        attributes.Sort(StringComparer.Ordinal);
+        foreach (var list in new[] { renamed, attributes, classes, roles, addedInterfaces, removedInterfaces })
+            list.Sort(StringComparer.Ordinal);
 
         return new DiffInfo(added, removed, renamed, attributes, addedLinks, removedLinks,
-            added.Count + removed.Count + renamed.Count + attributes.Count + addedLinks.Count + removedLinks.Count);
+            classes, roles, addedInterfaces, removedInterfaces, addedClasses, removedClasses,
+            added.Count + removed.Count + renamed.Count + attributes.Count + addedLinks.Count +
+            removedLinks.Count + classes.Count + roles.Count + addedInterfaces.Count +
+            removedInterfaces.Count + addedClasses.Count + removedClasses.Count);
     }
 
     /// <summary>The same diff as a few lines a person can read in a chat window.</summary>
@@ -59,6 +91,12 @@ public static class EditDiff
         foreach (var entry in diff.ChangedAttributes) lines.Add("  ~ " + entry);
         foreach (var entry in diff.AddedLinks) lines.Add("  + link " + entry);
         foreach (var entry in diff.RemovedLinks) lines.Add("  - link " + entry);
+        foreach (var entry in diff.ChangedClasses) lines.Add("  ~ " + entry);
+        foreach (var entry in diff.ChangedRoles) lines.Add("  ~ " + entry);
+        foreach (var entry in diff.AddedInterfaces) lines.Add("  + interface " + entry);
+        foreach (var entry in diff.RemovedInterfaces) lines.Add("  - interface " + entry);
+        foreach (var entry in diff.AddedClasses) lines.Add("  + " + entry);
+        foreach (var entry in diff.RemovedClasses) lines.Add("  - " + entry);
 
         return $"{diff.Touched} change(s):" + Environment.NewLine + string.Join(Environment.NewLine, lines);
     }
@@ -120,6 +158,29 @@ public static class EditDiff
                 yield return $"{where}: attribute '{path}' removed, was {Shown(value)}";
     }
 
+    /// <summary>The role an element requires, which is the one an edit sets.</summary>
+    private static string? Role(XElement element) =>
+        (string?)element.Elements(C + "RoleRequirements").FirstOrDefault()?.Attribute("RefBaseRoleClassPath");
+
+    private static List<string> Interfaces(XElement element) =>
+        element.Elements(C + "ExternalInterface").Select(AmlModel.NameOf).ToList();
+
+    /// <summary>The classes of the document's own libraries, by ID, as "RoleClass Lib/Name".</summary>
+    private static Dictionary<string, string> Classes(AmlModel model)
+    {
+        var kinds = new[] { "RoleClass", "InterfaceClass", "SystemUnitClass", "AttributeType" };
+        var classes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var cls in model.Root.Descendants().Where(e => kinds.Contains(e.Name.LocalName)))
+        {
+            var id = AmlModel.IdOf(cls);
+            if (id.Length > 0)
+                classes[AmlModel.NormId(id)] = cls.Name.LocalName + " " + AmlModel.DisplayPathOf(cls);
+        }
+        return classes;
+    }
+
+    private static string Shown(string? value) => string.IsNullOrEmpty(value) ? "none" : "'" + value + "'";
+
     private static string Value(XElement attribute)
     {
         var value = attribute.Elements(C + "Value").FirstOrDefault()?.Value;
@@ -127,5 +188,4 @@ public static class EditDiff
         return unit is null ? value ?? "" : $"{value} {unit}";
     }
 
-    private static string Shown(string value) => value.Length == 0 ? "empty" : "'" + value + "'";
 }

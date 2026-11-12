@@ -496,7 +496,10 @@ public static class AmlTools
             sb.AppendLine(note);
         }
         sb.AppendLine();
-        sb.AppendLine(EditDiff.Text(outcome.Diff));
+        sb.AppendLine(outcome.Diff.Touched == 0 && outcome.Applied.Count > 0
+            ? "Nothing of this shows up on the model: the operations above changed no element, " +
+              "attribute, interface, link or class."
+            : EditDiff.Text(outcome.Diff));
         sb.AppendLine();
         sb.Append(CheckText(outcome.Model));
         return sb.ToString();

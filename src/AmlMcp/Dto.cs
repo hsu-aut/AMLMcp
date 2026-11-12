@@ -152,6 +152,12 @@ public sealed record DiffInfo(
     IReadOnlyList<string> ChangedAttributes,
     IReadOnlyList<string> AddedLinks,
     IReadOnlyList<string> RemovedLinks,
+    IReadOnlyList<string> ChangedClasses,
+    IReadOnlyList<string> ChangedRoles,
+    IReadOnlyList<string> AddedInterfaces,
+    IReadOnlyList<string> RemovedInterfaces,
+    IReadOnlyList<string> AddedClasses,
+    IReadOnlyList<string> RemovedClasses,
     int Touched);
 
 /// <summary>

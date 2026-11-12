@@ -42,6 +42,12 @@ public static class DocumentEditor
                     "and would write its own copy over it, so it is not touched. Ask the user to close it first.");
         }
 
+        // An edit reads the document before it changes it, so the read fence applies, preview or
+        // not. Without this, the preview of this tool is a way around --root.
+        if (!options.Allows(target))
+            throw new McpException(
+                $"'{target}' is outside the directories this server may read ({options.RootsDescription}).");
+
         if (Directory.Exists(target))
             throw new McpException($"'{target}' is a directory. Name the file to edit.");
 
@@ -56,8 +62,19 @@ public static class DocumentEditor
             throw new McpException(
                 $"'{target}' does not exist. Editing changes a document that is there; write_aml_document creates one.");
 
-        // The gate: a document that cannot be reproduced is not edited at all.
-        var document = EditableDocument.Open(target);
+        // The gate: a document that cannot be reproduced is not edited at all. A file somebody
+        // else holds, or one nobody may read, is a refusal and not an unhandled exception: on
+        // Windows the document an assistant wants to change is often open in something.
+        EditableDocument document;
+        try
+        {
+            document = EditableDocument.Open(target);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpException($"'{target}' cannot be read right now: {ex.Message}");
+        }
+
         var before = AmlModel.FromTree(new XElement(document.Root), target, options);
 
         var applied = EditEngine.Apply(document.Root, target, operations, options);
@@ -77,14 +94,7 @@ public static class DocumentEditor
         var after = AmlModel.FromTree(applied.Root, target, options);
         var checkBefore = Structured.Check(before);
         var checkAfter = Structured.Check(after);
-        var introducedProblems = checkAfter.Problems
-            .Where(p => !checkBefore.Problems.Any(q => q.Kind == p.Kind && q.Message == p.Message))
-            .ToList();
-        if (introducedProblems.Count > 0)
-            throw new McpException(
-                "This edit would leave the document with references that do not resolve, so nothing was " +
-                "written:" + Environment.NewLine +
-                string.Join(Environment.NewLine, introducedProblems.Select(p => $"  {p.Kind}: {p.Message}")));
+        RefuseIntroduced(checkBefore, checkAfter);
 
         var diff = EditDiff.Between(before, after);
         var note = Note(schemaBefore.Count, checkBefore.Problems.Count, checkAfter.Problems.Count);
@@ -97,9 +107,15 @@ public static class DocumentEditor
         try
         {
             File.WriteAllBytes(temporary, bytes);
-            // Proving the bytes, not only the tree: what lands is what was read back.
-            DocumentWriter.Refuse(Structured.Check(AmlModel.Load(temporary, options)));
+            // Proving the bytes, not only the tree: what lands is what was read back. Again only
+            // against what this edit introduced, or a document that arrived with a problem could
+            // be previewed but never written, which is the one case this feature is for.
+            RefuseIntroduced(checkBefore, Structured.Check(AmlModel.Load(temporary, options)));
             DocumentWriter.MoveIntoPlace(temporary, target);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new McpException($"'{target}' cannot be written right now: {ex.Message}");
         }
         finally
         {
@@ -117,6 +133,46 @@ public static class DocumentEditor
         {
             return new EditOutcome(after, checkAfter, diff, applied.Lines, target, note);
         }
+    }
+
+    /// <summary>
+    /// Refuses the reference problems this edit added, and only those. A document that arrives
+    /// with problems of its own keeps them; refusing because of them would make repairing one
+    /// impossible, which is the first thing this call is for.
+    /// </summary>
+    private static void RefuseIntroduced(CheckInfo before, CheckInfo after)
+    {
+        var introduced = Introduced(before.Problems.Select(Key), after.Problems.Select(Key));
+        if (introduced.Count > 0)
+            throw new McpException(
+                "This edit would leave the document with references that do not resolve, so nothing was " +
+                "written:" + Environment.NewLine +
+                string.Join(Environment.NewLine, introduced.Select(p => "  " + p)));
+    }
+
+    /// <summary>
+    /// A problem without its use count. The check writes "(used 3x)" into the message, so
+    /// repairing one of three identical ones read as a new problem and was refused.
+    /// </summary>
+    private static string Key(ProblemInfo problem) =>
+        problem.Kind + ": " + problem.Message.Split(" (used ")[0];
+
+    /// <summary>
+    /// What this edit introduced: the messages that are there more often afterwards than before.
+    /// Counting, not comparing sets, because the same message stands for the same fault at
+    /// another place. A set difference let a second, identical fault through.
+    /// </summary>
+    public static IReadOnlyList<string> Introduced(IEnumerable<string> before, IEnumerable<string> after)
+    {
+        var was = before.GroupBy(m => m, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        var introduced = new List<string>();
+        foreach (var group in after.GroupBy(m => m, StringComparer.Ordinal))
+        {
+            var seen = was.GetValueOrDefault(group.Key);
+            for (var i = seen; i < group.Count(); i++) introduced.Add(group.Key);
+        }
+        return introduced;
     }
 
     /// <summary>

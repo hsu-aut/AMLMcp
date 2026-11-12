@@ -81,9 +81,18 @@ public sealed record EditOperation(
             return faults;
         }
 
+        // removeLink is the one operation with two ways to say what it means: the two sides, or
+        // the link itself. A link whose partner is gone has no two sides left to name.
+        if (Op == "removeLink" && !string.IsNullOrWhiteSpace(Target))
+        {
+            WriteSpec.NoSlash(Name, "The name", faults);
+            return faults;
+        }
+
         foreach (var field in required)
             if (string.IsNullOrWhiteSpace(Field(field)))
-                faults.Add($"'{Op}' needs '{field}'.");
+                faults.Add($"'{Op}' needs '{field}'" +
+                           (Op == "removeLink" ? ", or 'target' with the link's name or ID." : "."));
 
         WriteSpec.NoSlash(Name, "The name", faults);
         return faults;

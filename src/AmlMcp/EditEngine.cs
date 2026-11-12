@@ -28,11 +28,12 @@ public static class EditEngine
     private static readonly IReadOnlyDictionary<string, int> Order = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["Description"] = 1, ["Version"] = 2, ["Revision"] = 3, ["Copyright"] = 4, ["AdditionalInformation"] = 5,
-        ["DefaultValue"] = 6, ["Value"] = 7, ["RefSemantic"] = 8,
-        ["Attribute"] = 10, ["Constraint"] = 11,
-        ["ExternalInterface"] = 12, ["InternalElement"] = 13,
-        ["RoleClass"] = 13, ["InterfaceClass"] = 13, ["SystemUnitClass"] = 13, ["AttributeType"] = 13,
-        ["InternalLink"] = 14, ["SupportedRoleClass"] = 15, ["RoleRequirements"] = 16, ["Mapping"] = 17,
+        ["SourceObjectInformation"] = 6,
+        ["DefaultValue"] = 7, ["Value"] = 8, ["RefSemantic"] = 9, ["Constraint"] = 10,
+        ["Attribute"] = 11, ["ExternalInterface"] = 12, ["InternalElement"] = 13,
+        ["SupportedRoleClass"] = 14, ["InternalLink"] = 15, ["RoleRequirements"] = 16,
+        ["RoleClass"] = 17, ["InterfaceClass"] = 17, ["SystemUnitClass"] = 17, ["AttributeType"] = 17,
+        ["MappingObject"] = 18,
     };
 
     public static Applied Apply(XElement root, string path, IReadOnlyList<EditOperation> operations,
@@ -82,6 +83,12 @@ public static class EditEngine
     private static string AddElement(AmlModel model, XElement root, EditOperation op, int index)
     {
         var parent = Target(model, root, op.Parent!, op, index);
+        if (parent.Elements(C + "InternalElement")
+            .Any(e => string.Equals(AmlModel.NameOf(e), op.Name, StringComparison.OrdinalIgnoreCase)))
+            throw Fail(op, index,
+                $"'{AmlModel.NameOf(parent)}' already has an element called '{op.Name}'. Two of them would make " +
+                "the path ambiguous, and every later operation on it would be refused.");
+
         var added = new XElement(C + "InternalElement",
             new XAttribute("Name", op.Name!),
             new XAttribute("ID", IdFor(parent, op.Name!, "element")));
@@ -230,6 +237,19 @@ public static class EditEngine
 
     private static string RemoveLink(AmlModel model, XElement root, EditOperation op, int index)
     {
+        // By ID or name, because a link whose partner is gone cannot be named by its two sides,
+        // and removing exactly those is the first repair this feature was built for.
+        if (!string.IsNullOrWhiteSpace(op.Target))
+        {
+            var named = root.Descendants(C + "InternalLink").Where(l =>
+                AmlModel.NormId(AmlModel.IdOf(l)) == AmlModel.NormId(op.Target!) ||
+                string.Equals(AmlModel.NameOf(l), op.Target, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (named.Count == 0)
+                throw Fail(op, index, $"there is no link '{op.Target}' in this document.");
+            foreach (var link in named) Drop(link);
+            return $"removed {named.Count} link(s) called '{op.Target}'";
+        }
+
         var from = AmlModel.IdOf(Interface(model, root, op.From!, op, index));
         var to = AmlModel.IdOf(Interface(model, root, op.To!, op, index));
         var links = root.Descendants(C + "InternalLink").Where(l => Joins(l, from, to)).ToList();
@@ -284,6 +304,15 @@ public static class EditEngine
             .FirstOrDefault(h => string.Equals(AmlModel.NameOf(h), query, StringComparison.OrdinalIgnoreCase));
         if (hierarchy is not null) return hierarchy;
 
+        // Two elements may carry the same ID. The read side answers about the first of them; an
+        // edit must not change the first of them, because the user cannot see which one that is.
+        if (model.ElementsByDuplicateId.TryGetValue(AmlModel.NormId(query), out var twins) && twins.Count > 1)
+            throw Fail(op, index,
+                $"'{query}' is the ID of {twins.Count} elements, so it says nothing about which one to change:" +
+                Environment.NewLine +
+                string.Join(Environment.NewLine, twins.Take(15).Select(e => $"    {AmlModel.DisplayPathOf(e)}")) +
+                Environment.NewLine + "  Give a path instead, or repair the duplicate IDs first.");
+
         try
         {
             return model.ResolveElement(query);
@@ -334,7 +363,10 @@ public static class EditEngine
 
         if (before is not null)
         {
-            before.AddBeforeSelf(new XText(indent), node);
+            // The existing indentation in front of the sibling now belongs to the new node, and
+            // the new indentation carries the sibling. The other way round leaves a line of
+            // spaces behind and glues the sibling to the node, and does it again on every edit.
+            before.AddBeforeSelf(node, new XText(indent));
             return;
         }
 
