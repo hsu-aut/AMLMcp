@@ -98,6 +98,44 @@ public sealed class FpbCheckDecompositionTests
     public void Copies_that_agree_are_not_F9() =>
         Assert.Empty(Findings(FpbTestDocuments.Decomposed(), "F9"));
 
+    /// <summary>Characteristics nested <paramref name="depth"/> levels deep, built without recursion.</summary>
+    private static XElement DeepCharacteristics(int depth, string leaf)
+    {
+        var top = FpbTestDocuments.Attribute("Characteristics", null);
+        var current = top;
+        for (var level = 1; level <= depth; level++)
+        {
+            var next = FpbTestDocuments.Attribute("a", level == depth ? leaf : "v");
+            current.Add(next);
+            current = next;
+        }
+        return top;
+    }
+
+    // A document chooses how deep its attributes go, and a stack overflow cannot be caught: it
+    // would end the server. Comparing two copies must not recurse once per level. The deep
+    // attributes join the tree after the model is built: the model reads the live tree, and
+    // indexing 5000 levels of attribute paths takes seconds of its own that test nothing here.
+    [Theory]
+    [InlineData("same", false)]
+    [InlineData("other", true)]
+    public void Deeply_nested_characteristics_of_two_copies_are_compared_without_recursion(string leaf, bool differ)
+    {
+        var root = FpbTestDocuments.Decomposed();
+        var model = FpbTestDocuments.Model(root);
+        ById(root, "p-1-s1").Add(DeepCharacteristics(5000, "same"));
+        ById(root, "c-1-s1").Add(DeepCharacteristics(5000, leaf));
+        var findings = FpbCheck.Run(model, Pack).Findings;
+        if (!differ)
+        {
+            Assert.Empty(findings);
+            return;
+        }
+        var f9 = Assert.Single(findings);
+        Assert.Equal("F9", f9.Rule);
+        Assert.EndsWith("differ in characteristics.", f9.Message);
+    }
+
     [Fact]
     public void An_operator_whose_refProcess_names_nothing_has_no_decomposition()
     {

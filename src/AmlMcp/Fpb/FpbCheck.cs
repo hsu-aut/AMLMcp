@@ -1,3 +1,4 @@
+using System.Text;
 using System.Xml.Linq;
 
 namespace AmlMcp;
@@ -321,13 +322,38 @@ public static class FpbCheck
         }
     }
 
+    /// <summary>
+    /// An attribute and all its members as one text: <c>value{name=value{...};name=value{...}}</c>.
+    /// Walked with a stack of its own, not by recursion: the document decides how deep its attributes
+    /// go, and a stack overflow would end the server. The braces mark the levels.
+    /// </summary>
     private static string Canonical(XElement? a)
     {
         if (a is null) return "";
-        var value = AmlModel.ValueOf(a)?.Trim() ?? "";
-        var members = a.Elements(AmlModel.C + "Attribute")
-            .Select(m => ((string?)m.Attribute("Name") ?? "") + "=" + Canonical(m));
-        return value + "{" + string.Join(";", members) + "}";
+        var text = new StringBuilder();
+        var open = new Stack<(IEnumerator<XElement> Members, bool First)>();
+        Open(a);
+        while (open.Count > 0)
+        {
+            var (members, first) = open.Pop();
+            if (!members.MoveNext())
+            {
+                text.Append('}');
+                continue;
+            }
+            open.Push((members, false));
+            if (!first) text.Append(';');
+            var member = members.Current;
+            text.Append((string?)member.Attribute("Name") ?? "").Append('=');
+            Open(member);
+        }
+        return text.ToString();
+
+        void Open(XElement attribute)
+        {
+            text.Append(AmlModel.ValueOf(attribute)?.Trim() ?? "").Append('{');
+            open.Push((attribute.Elements(AmlModel.C + "Attribute").GetEnumerator(), true));
+        }
     }
 
     private static string[] Aspects(FpbObject s) =>
@@ -357,9 +383,9 @@ public static class FpbCheck
         foreach (var copies in groups.Values.Where(g => g.Count >= 2))
         {
             var first = copies[0];
-            var firstAspects = Aspects(first.State);
+            var aspects = copies.Select(c => Aspects(c.State)).ToList();
             var differs = Enumerable.Range(0, AspectNames.Length)
-                .Where(i => copies.Any(c => Aspects(c.State)[i] != firstAspects[i])).Select(i => AspectNames[i]).ToList();
+                .Where(i => aspects.Any(a => a[i] != aspects[0][i])).Select(i => AspectNames[i]).ToList();
             if (differs.Count == 0) continue;
             yield return new FpbFinding("F9", first.State, first.View,
                 $"The copies of {Label(first.State)} on the layers differ in {string.Join(", ", differs)}.",
