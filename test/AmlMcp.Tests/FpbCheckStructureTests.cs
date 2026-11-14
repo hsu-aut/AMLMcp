@@ -246,7 +246,7 @@ public sealed class FpbCheckStructureTests
         var d = Good();
         Attr(Attr(d.B, "Identification")!, "uniqueIdent")!.Element(C + "Value")!.Value = "p-a";
         d.B.Add(FpbTestDocuments.Attribute("refObj", "p-a"));
-        Assert.Empty(Ids(d.Root));
+        Assert.DoesNotContain("D1", Ids(d.Root)); // the copies differ in name, which is F9
     }
 
     [Fact]
