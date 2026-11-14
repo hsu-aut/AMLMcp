@@ -42,11 +42,26 @@ public static class FpbReader
 {
     private static readonly XNamespace C = AmlModel.C;
 
+    /// <summary>
+    /// The start of the key of an object without an ID (IDs are optional in CAEX 3.0). XML 1.0
+    /// cannot carry U+0001, so no ID of a document can ever equal such a key.
+    /// </summary>
+    private const string WithoutId = "\u0001without ID ";
+
     public static IReadOnlyList<FpbProcessView> Read(AmlModel model, FpbPack pack)
     {
         var views = new List<FpbProcessView>();
         var objects = new Dictionary<XElement, FpbObject>();
         var viewOfElement = new Dictionary<XElement, FpbProcessView>();
+
+        // Every object without an ID gets a key of its own, so that two of them are never one object.
+        var withoutId = 0;
+        FpbObject Make(XElement e, string part)
+        {
+            var id = AmlModel.NormId(AmlModel.IdOf(e));
+            return Build(e, part, pack,
+                id.Length > 0 ? id : WithoutId + (++withoutId).ToString(CultureInfo.InvariantCulture));
+        }
 
         foreach (var hierarchy in model.Hierarchies)
         {
@@ -94,16 +109,16 @@ public static class FpbReader
             if (link.InterfaceA is null || link.InterfaceB is null) continue;
             var flowA = pack.FlowOf((string?)link.InterfaceA.Attribute("RefBaseClassPath"));
             var flowB = pack.FlowOf((string?)link.InterfaceB.Attribute("RefBaseClassPath"));
-            if (flowA is null || flowB is null || flowA.Value.Kind != flowB.Value.Kind) continue;
+            if (flowA is null || flowB is null) continue;
             if (!Owner(link.InterfaceA, link.OwnerA, objects, out var ownerA) ||
                 !Owner(link.InterfaceB, link.OwnerB, objects, out var ownerB)) continue;
 
-            var kind = flowA.Value.Kind;
-            FpbObject source, target;
-            if (kind == "usage") (source, target) = (ownerA, ownerB);
-            else if (flowA.Value.Out && !flowB.Value.Out) (source, target) = (ownerA, ownerB);
-            else if (!flowA.Value.Out && flowB.Value.Out) (source, target) = (ownerB, ownerA);
-            else continue;
+            // As FPB.js's importer reads a link (CaexToFpbJson.js:466-472): side A is the source when
+            // it is an out side, else side B; the kind is the source side's. Interfaces of two kinds,
+            // or of the same direction, still connect their owners.
+            var (source, target, kind) = flowA.Value.Out
+                ? (ownerA, ownerB, flowA.Value.Kind)
+                : (ownerB, ownerA, flowB.Value.Kind);
 
             var home = source.Element.Parent is { } p && viewOfElement.TryGetValue(p, out var v) ? v
                 : viewOfElement.GetValueOrDefault(source.Element);
@@ -189,15 +204,15 @@ public static class FpbReader
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&
         string.Equals(AmlModel.NormId(a), AmlModel.NormId(b), StringComparison.OrdinalIgnoreCase);
 
-    private static FpbObject Make(XElement e, string part)
+    private static FpbObject Build(XElement e, string part, FpbPack pack, string id)
     {
         var ident = Attr(e, "Identification");
         string? Member(string name) => ident is null ? null : Text(Attr(ident, name));
         var shortName = Member("shortName");
         var name = AmlModel.NameOf(e);
-        var refObj = Text(Attr(e, "refObj"));
+        var refObj = pack.RefObjAttributes.Select(n => Text(Attr(e, n))).FirstOrDefault(v => v is not null);
         var refProcess = Text(Attr(e, "refProcess"));
-        return new FpbObject(e, part, AmlModel.NormId(AmlModel.IdOf(e)),
+        return new FpbObject(e, part, id,
             string.IsNullOrWhiteSpace(shortName) ? name : shortName, AmlModel.DisplayPathOf(e), BoundsOf(e),
             Member("uniqueIdent"), shortName, Member("longName"), Member("versionNumber"), Member("revisionNumber"),
             refObj is null ? null : AmlModel.NormId(refObj), refProcess is null ? null : AmlModel.NormId(refProcess));

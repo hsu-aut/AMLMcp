@@ -31,5 +31,6 @@
     "position": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point",
     "portCoordinate": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point",
     "waypoint": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint"
-  }
+  },
+  "refObjAttributes": ["refObj", "refBaseObj", "refAspectObj", "refDetailObj", "refAbstractObj"]
 }

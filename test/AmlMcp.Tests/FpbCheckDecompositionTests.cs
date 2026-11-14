@@ -136,6 +136,42 @@ public sealed class FpbCheckDecompositionTests
         Assert.EndsWith("differ in characteristics.", f9.Message);
     }
 
+    // FPB.js writes a copy with the unique identifier of its original and reads the whole refObj
+    // family; on this document it reports nothing.
+    [Theory]
+    [InlineData("refBaseObj")]
+    [InlineData("refAbstractObj")]
+    public void Copies_joined_by_a_type_derived_from_refObj_are_copies(string name)
+    {
+        var root = FpbTestDocuments.Decomposed();
+        foreach (var (copy, original) in new[] { ("c-1-s1", "p-1-s1"), ("c-1-s2", "p-1-s2") })
+        {
+            Attr(ById(root, copy), "refObj").SetAttributeValue("Name", name);
+            Attr(Attr(ById(root, copy), "Identification"), "uniqueIdent").Element(C + "Value")!.Value = original;
+        }
+        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(root), Pack).Findings);
+    }
+
+    // Two states without an ID are two states: one in the decomposition is no copy of one above, so
+    // it is no boundary state (B6), and it does not stand in for the one the decomposition lacks (F5).
+    [Fact]
+    public void A_state_without_an_ID_in_a_decomposition_is_not_taken_for_one_without_an_ID_above()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        var coolant = FpbTestDocuments.Obj("energy", "p-1-s3", "Coolant", 300, 40, 120, 60);
+        ById(root, "p-1").Add(coolant);
+        FpbTestDocuments.Flow(ById(root, "p-1"), "p-1-f3", coolant, ById(root, "p-1-o1"));
+        var chips = FpbTestDocuments.Obj("product", "c-1-s3", "Chips", 400, 250, 120, 60); // the middle of the child's limit
+        ById(root, "c-1").Add(chips);
+        FpbTestDocuments.Flow(ById(root, "c-1"), "c-1-f3", ById(root, "c-1-o1"), chips);
+        coolant.Attribute("ID")!.Remove();
+        chips.Attribute("ID")!.Remove();
+
+        var f5 = Assert.Single(Findings(root, "B6", "F5"));
+        Assert.Equal("F5", f5.Rule);
+        Assert.Contains("Coolant", f5.Message);
+    }
+
     [Fact]
     public void An_operator_whose_refProcess_names_nothing_has_no_decomposition()
     {

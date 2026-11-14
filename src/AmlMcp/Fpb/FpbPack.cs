@@ -19,7 +19,7 @@ public sealed class FpbPack
 
     private FpbPack(string libraryFile, string libraryAlias, IReadOnlyList<(string, string)> dependencies,
                     Dictionary<string, (string, string)> parts, Dictionary<string, FpbFlowKind> flows,
-                    Dictionary<string, string> attributeTypes)
+                    Dictionary<string, string> attributeTypes, IReadOnlyList<string> refObjAttributes)
     {
         LibraryFileName = libraryFile;
         LibraryAlias = libraryAlias;
@@ -27,6 +27,7 @@ public sealed class FpbPack
         _parts = parts;
         _flows = flows;
         _attributeTypes = attributeTypes;
+        RefObjAttributes = refObjAttributes;
     }
 
     public string LibraryFileName { get; }
@@ -35,6 +36,13 @@ public sealed class FpbPack
     public string LibraryAlias { get; }
 
     public IReadOnlyList<(string Alias, string FileName)> Dependencies { get; }
+
+    /// <summary>
+    /// The attributes that name the object an element stands for (a copy its original, a child
+    /// process its operator), in the order they are read: the first with a value wins. FPB.js's
+    /// importer reads refObj and the types derived from it this way.
+    /// </summary>
+    public IReadOnlyList<string> RefObjAttributes { get; }
 
     public static FpbPack Load(string packFile) => Parse(File.ReadAllText(packFile));
 
@@ -64,9 +72,16 @@ public sealed class FpbPack
                           StringComparer.Ordinal);
         var types = root.GetProperty("attributeTypes").EnumerateObject()
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        var refObj = root.TryGetProperty("refObjAttributes", out var names) && names.ValueKind == JsonValueKind.Array
+            ? names.EnumerateArray().Select(n => n.ValueKind == JsonValueKind.String ? n.GetString() ?? "" : "").ToList()
+            : new List<string>();
+        if (refObj.Count == 0 || refObj.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException(
+                "The pack has no 'refObjAttributes': it has to list the attributes that name the object an element " +
+                "stands for, in the order they are read, for example [\"refObj\"].");
 
         return new FpbPack(library.GetProperty("file").GetString()!, library.GetProperty("alias").GetString()!,
-                           dependencies, parts, flows, types);
+                           dependencies, parts, flows, types, refObj);
     }
 
     /// <summary>The part whose class the path names, once its alias is stripped; null when the pack knows none.</summary>

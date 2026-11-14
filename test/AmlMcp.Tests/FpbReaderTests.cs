@@ -155,6 +155,80 @@ public sealed class FpbReaderTests
         Assert.Equal(1, views.Single(v => v.Process.Name == "Parent").ChildOf.Count);
     }
 
+    // FPB.js's importer reads the whole refObj family, refObj first (references.js, getRefObjOrDerived).
+    [Theory]
+    [InlineData("refBaseObj")]
+    [InlineData("refAspectObj")]
+    [InlineData("refDetailObj")]
+    [InlineData("refAbstractObj")]
+    public void A_reference_derived_from_refObj_is_read_as_refObj(string name)
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(Find(root, "Drill"), "refProcess")!.Remove(); // the decomposition has to come from the child's side
+        foreach (var e in root.Descendants(C + "InternalElement").Where(e => (string?)e.Attribute("ID") is "c-1" or "c-1-s1" or "c-1-s2"))
+            Attr(e, "refObj")!.SetAttributeValue("Name", name);
+        var child = Read(root).Single(v => v.Process.Name == "Child");
+        Assert.Equal("Drill", child.ParentOperator?.Name);
+        Assert.Equal("p-1-s1", child.States.Single(s => s.Name == "Blank").RefObj);
+    }
+
+    [Fact]
+    public void RefObj_wins_over_the_types_derived_from_it_and_an_empty_one_is_passed_over()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        var copy = root.Descendants(C + "InternalElement").First(e => (string?)e.Attribute("ID") == "c-1-s1");
+        copy.Add(FpbTestDocuments.Attribute("refBaseObj", "elsewhere"));
+        FpbObject Blank() => Read(root).Single(v => v.Process.Name == "Child").States.Single(s => s.Name == "Blank");
+        Assert.Equal("p-1-s1", Blank().RefObj);
+
+        Attr(copy, "refObj")!.Element(C + "Value")!.Value = "";
+        Assert.Equal("elsewhere", Blank().RefObj);
+    }
+
+    /// <summary>A process with Blank and Drill and one link from an interface on Blank (side A) to one on Drill (side B).</summary>
+    private static FpbConnection TheOnlyConnection(string kindA, bool outA, string kindB, bool outB)
+    {
+        var p = FpbTestDocuments.Obj("process", "p", "Proc", 0, 0, 800, 600);
+        var blank = FpbTestDocuments.Obj("product", "p-a", "Blank", 100, 40, 120, 60);
+        var drill = FpbTestDocuments.Obj("operator", "p-o", "Drill", 100, 200, 150, 80);
+        p.Add(FpbTestDocuments.Obj("systemLimit", "p-l", "Limit", 20, 20, 700, 500), blank, drill);
+        string Cls(string kind, bool output) => output ? Pack.Flow(kind).Out : Pack.Flow(kind).In;
+        FpbTestDocuments.Link(p, "link", FpbTestDocuments.Port(blank, "side-a", Cls(kindA, outA)),
+            FpbTestDocuments.Port(drill, "side-b", Cls(kindB, outB)));
+        var v = Read(FpbTestDocuments.Root(p)).Single();
+        return Assert.Single(v.Flows.Concat(v.Usages));
+    }
+
+    // As FPB.js's importer (CaexToFpbJson.js:466-472): the source is side A when A is an out side,
+    // else side B; the kind is the source side's. A usage interface counts as an out side.
+    [Theory]
+    [InlineData("normal", true, "parallel", false, "Blank", "normal")]
+    [InlineData("parallel", false, "normal", true, "Drill", "normal")]
+    [InlineData("normal", true, "normal", true, "Blank", "normal")]
+    [InlineData("alternative", false, "parallel", false, "Drill", "parallel")]
+    [InlineData("usage", true, "normal", false, "Blank", "usage")]
+    public void A_link_between_unlike_interfaces_is_read_as_FPB_js_reads_it(
+        string kindA, bool outA, string kindB, bool outB, string source, string kind)
+    {
+        var c = TheOnlyConnection(kindA, outA, kindB, outB);
+        Assert.Equal(source, c.Source.Name);
+        Assert.Equal(source == "Blank" ? "Drill" : "Blank", c.Target.Name);
+        Assert.Equal(kind, c.Kind);
+    }
+
+    [Fact]
+    public void Objects_without_an_ID_get_keys_of_their_own()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        foreach (var e in root.Descendants(C + "InternalElement").Where(e => (string?)e.Attribute("ID") is "p-1-s1" or "p-1-s2"))
+            e.Attribute("ID")!.Remove();
+        var states = Read(root).Single(v => v.Process.Name == "Parent").States;
+        Assert.Equal(2, states.Select(s => s.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(states, s => Assert.False(string.IsNullOrWhiteSpace(s.Id)));
+        // and never one a real ID could have: each holds a character XML cannot carry
+        Assert.All(states, s => Assert.Throws<System.Xml.XmlException>(() => System.Xml.XmlConvert.VerifyXmlChars(s.Id)));
+    }
+
     [Fact]
     public void A_parent_that_does_not_resolve_leaves_no_parent()
     {

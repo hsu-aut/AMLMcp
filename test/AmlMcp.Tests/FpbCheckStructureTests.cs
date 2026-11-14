@@ -249,6 +249,43 @@ public sealed class FpbCheckStructureTests
         Assert.DoesNotContain("D1", Ids(d.Root)); // the copies differ in name, which is F9
     }
 
+    // FPB.js reads such a link as a flow of its out side's kind (CaexToFpbJson.js:466-472) and
+    // reports nothing here; dropping it would blame two objects that are visibly connected.
+    [Theory]
+    [InlineData("parallel", false)] // a normal out side linked to a parallel in side
+    [InlineData("normal", true)]    // two out sides
+    public void A_link_between_unlike_interfaces_still_connects_its_ends(string kind, bool output)
+    {
+        var d = Good();
+        var flow = Pack.Flow(kind);
+        d.Root.Descendants(C + "ExternalInterface").First(i => (string?)i.Attribute("ID") == "f1i")
+            .SetAttributeValue("RefBaseClassPath", Pack.LibraryAlias + "@" + (output ? flow.Out : flow.In));
+        Assert.Empty(Ids(d.Root));
+    }
+
+    // IDs are optional in CAEX 3.0: two inputs without one are two states, not one state twice.
+    [Fact]
+    public void Objects_without_an_ID_are_told_apart()
+    {
+        var d = Good();
+        var c = FpbTestDocuments.Obj("product", "p-c", "C", 300, 40, 120, 60);
+        d.P.Add(c);
+        FpbTestDocuments.Flow(d.P, "f3", c, d.Op);
+        d.A.Attribute("ID")!.Remove();
+        c.Attribute("ID")!.Remove();
+        Assert.Empty(Ids(d.Root));
+    }
+
+    [Fact]
+    public void Objects_without_an_ID_that_share_a_unique_identifier_are_D1()
+    {
+        var d = Good();
+        Attr(Attr(d.B, "Identification")!, "uniqueIdent")!.Element(C + "Value")!.Value = "p-a";
+        d.A.Attribute("ID")!.Remove();
+        d.B.Attribute("ID")!.Remove();
+        Assert.Equal(new[] { "D1" }, Ids(d.Root));
+    }
+
     [Fact]
     public void A_link_with_an_unresolved_end_gives_no_C_finding()
     {

@@ -66,6 +66,27 @@ public class FpbPackTests
     }
 
     [Fact]
+    public void The_pack_names_refObj_and_the_types_derived_from_it_in_the_order_FPB_js_reads_them()
+    {
+        string[] expected = ["refObj", "refBaseObj", "refAspectObj", "refDetailObj", "refAbstractObj"];
+        Assert.Equal(expected, FpbPack.Load(PackFile).RefObjAttributes);
+        Assert.Equal(expected, FpbPack.Default().RefObjAttributes);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("[]")]
+    public void A_pack_without_the_refObj_attributes_is_refused_by_name(string? value)
+    {
+        using var workspace = new Workspace();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PackFile))!.AsObject();
+        json.Remove("refObjAttributes");
+        if (value is not null) json["refObjAttributes"] = System.Text.Json.Nodes.JsonNode.Parse(value);
+        var ex = Assert.Throws<InvalidOperationException>(() => FpbPack.Load(workspace.Write("pack.json", json.ToJsonString())));
+        Assert.Contains("refObjAttributes", ex.Message);
+    }
+
+    [Fact]
     public void An_unknown_part_is_refused_by_name()
     {
         var pack = FpbPack.Load(PackFile);
