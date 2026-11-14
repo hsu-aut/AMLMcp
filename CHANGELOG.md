@@ -11,6 +11,11 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
   resources: the server renders the FPD AutomationML with identification, geometry, interfaces and
   links, arranges it in layers, and runs it through the same schema and reference check as every
   other write. It is the fourteenth tool.
+- The arrangement runs from top to bottom: operators in layers, boundary states on the upper and
+  lower border of the system limit (FPB.js rule B6), technical resources beside the limit. A flow
+  that runs back up, or that a straight line would draw through another element, is routed around
+  it with bend points (`Waypoint_n` on its out interface). Flows may still cross each other, and
+  the channel along the right side holds about five such flows. A usage is always a straight line.
 - Which class of the FPD library plays which part is read from a pack file, not written in the code.
 - An interface can carry attributes, which a flow port needs for its coordinate.
 - Eight descriptions are the acceptance test: a Node test lets the AML import of FPB.js read the
