@@ -19,10 +19,10 @@ The panel carries the server, so nothing else has to be installed.
 - **Questions to try.** Three questions about the document you just read, with the names of its own
   views and of the element that ties the most of them together.
 
-The assistant then works through fourteen tools: an overview of the document, the containment tree, a
+The assistant then works through fifteen tools: an overview of the document, the containment tree, a
 search, an element card with every link and reference, neighbours, the path between two elements,
 class cards, the class list, a reference check, and a check against the AutomationML association's
-conventions for modelling libraries. Every answer names element IDs and paths.
+conventions for modelling libraries, and a check of a VDI 3682 process against the rules of the standard. Every answer names element IDs and paths.
 
 One of them goes the other way: **the assistant can select an element in your tree**. Ask which station
 performs a step, and instead of leaving you to search an ID, it expands the hierarchy and highlights

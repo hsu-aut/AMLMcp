@@ -499,6 +499,58 @@ public static class AmlTools
                $"conventions ({string.Join(", ", rules)}). It was written all the same; check_guidelines lists them.";
     }
 
+    [McpServerTool(Name = "check_fpb", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [Description("Checks the processes of a document against the rules of VDI 3682 that the server can decide from the file: " +
+                 "the system limit, the ends of a flow, branches, names, connections, geometry, decomposition and copies of a " +
+                 "state on several layers. Every finding names the rule it comes from. The document has to be written against the " +
+                 "VDI_FPD library v0.7 or later, as write_fpb_process does. Nothing here refuses a write or an edit, and the " +
+                 "answer says how many rules the server does not check. FPB, FPD, VDI 3682, process, flow, state, operator, " +
+                 "system limit, review.")]
+    public static CallToolResult CheckFpb(
+
+        DocumentStore store,
+        [Description(DocumentParameter)] string? document = null)
+    {
+        return Guard(() =>
+        {
+            var m = store.Get(document);
+            var result = FpbCheck.Run(m, FpbPack.Default());
+            return Answer(FpbCheckText(result), result);
+        });
+    }
+
+    /// <summary>
+    /// What the process check says: one block per rule rather than per place, in the layout of
+    /// <see cref="GuidelineText"/>.
+    /// </summary>
+    public static string FpbCheckText(FpbCheckInfo result)
+    {
+        if (result.Processes == 0)
+            return $"No FPD process found in {result.Document}. check_fpb checks documents written against the VDI_FPD library v0.7 or later.";
+
+        var sb = new StringBuilder($"VDI 3682 process check for {result.Document}, {result.Processes} process(es)\n");
+        if (result.Findings.Count == 0)
+            sb.AppendLine($"  The document follows all {result.RulesChecked} rule(s) the server checks.");
+
+        foreach (var group in result.Findings.GroupBy(f => f.Rule))
+        {
+            var first = group.First();
+            sb.AppendLine($"  {group.Key} ({first.Severity}): {first.Title}");
+            sb.AppendLine($"    {group.Count()} place(s): {string.Join(", ", group.Take(5).Select(f => f.Where))}" +
+                          (group.Count() > 5 ? ", ..." : ""));
+            sb.AppendLine($"    {first.Message}");
+            if (first.Limits is { } limits) sb.AppendLine($"    not checked: {limits}");
+        }
+
+        var unchecked_ = string.Join(", ", FpbRules.DecidableButUnchecked.Select(r => r.Id));
+        sb.AppendLine();
+        sb.AppendLine($"  {result.RulesChecked} rule(s) checked, {result.Errors} error(s), {result.Warnings} warning(s), {result.Infos} note(s).");
+        sb.AppendLine($"  {result.RulesNotCheckable} further rule(s) the server does not check, " +
+                      $"{result.RulesDecidableUnchecked} of which the file would answer: {unchecked_}.");
+        sb.Append($"  Source: {result.Source}.");
+        return sb.ToString();
+    }
+
     [McpServerTool(Name = "write_aml_document", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
     [Description("Creates a new AutomationML document from a description. You do not write CAEX: you say which class " +
                  "libraries, instance hierarchies, elements, attributes, interfaces and links the document should have, " +
@@ -548,7 +600,9 @@ public static class AmlTools
         return Guard(() =>
         {
             var outcome = FpbWriter.Write(store, path, process, preview, overwrite);
-            return Answer(FpbWriter.Summary(process) + Environment.NewLine + WriteText(outcome), new WriteResultInfo(
+            var note = FpbCheck.Note(outcome.Model, FpbPack.Default());
+            return Answer(FpbWriter.Summary(process) + Environment.NewLine + WriteText(outcome) +
+                          (note is null ? "" : Environment.NewLine + note), new WriteResultInfo(
                 outcome.WrittenTo, preview, Structured.Document(outcome.Model), outcome.Check));
         });
     }

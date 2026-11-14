@@ -45,6 +45,20 @@ public static class FpbCheck
             findings, FpbRules.Sources);
     }
 
+    /// <summary>
+    /// The one line a write says about the rules. Null when nothing is an error or a warning, so a
+    /// clean write answers exactly as before; it never refuses anything.
+    /// </summary>
+    public static string? Note(AmlModel model, FpbPack pack)
+    {
+        var result = Run(model, pack);
+        if (result.Errors == 0 && result.Warnings == 0) return null;
+        var rules = result.Findings.Where(f => f.Severity is "error" or "warning")
+            .Select(f => f.Rule).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        return $"The process has {result.Errors} error(s) and {result.Warnings} warning(s) against the VDI 3682 rule catalogue " +
+               $"({string.Join(", ", rules)}). It was written all the same; check_fpb lists them.";
+    }
+
     private static FpbFindingInfo Info(FpbFinding f)
     {
         var rule = FpbRules.ById(f.Rule);

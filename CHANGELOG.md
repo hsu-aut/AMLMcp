@@ -18,6 +18,10 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
   the channel along the right side holds about five such flows. A usage is always a straight line.
 - Which class of the FPD library plays which part is read from a pack file, not written in the code.
 - An interface can carry attributes, which a flow port needs for its coordinate.
+- `check_fpb` checks the processes of a document against the rules of VDI 3682 that the server can
+  decide from the file, and names the rule behind every finding. E5 and the two `X` rules are listed
+  in the catalogue but not checked. It refuses nothing: `write_fpb_process` adds one line when the
+  process it wrote has an error or a warning.
 - Eight descriptions are the acceptance test: a Node test lets the AML import of FPB.js read the
   committed documents and compares the plan it finds with one written by hand. It runs locally.
 

@@ -22,12 +22,14 @@ public static class ServerInstructions
         text.AppendLine("Tools: open_aml_document (overview), get_tree (structure), find_elements (search), " +
                         "get_element (one element with its attributes, interfaces and every link), get_neighbors " +
                         "(follow links and references), find_path (how two elements are connected), get_class, " +
-                        "list_classes, check_references, check_guidelines" +
+                        "list_classes, check_references, check_guidelines, check_fpb" +
                         (options.SelectFile is not null ? ", show_in_editor" : "") +
                         (options.WriteRoots.Count > 0 ? ", write_aml_document, write_fpb_process, edit_aml_document" : "") +
                         ". Ask for them by name if your client loads tools on demand.");
         text.AppendLine("check_guidelines reports what a document makes of the AutomationML library conventions, " +
                         "with the rule behind every finding. It refuses nothing: those are conventions, not the standard.");
+        text.AppendLine("check_fpb checks the processes of VDI 3682 in a document against the rules the server can decide, " +
+                        "with the rule behind every finding. It refuses nothing.");
         text.AppendLine("Several documents can be open at once: every tool takes a document path, and leaving it out means the one named or opened last.");
         if (options.SelectFile is not null)
             text.AppendLine("You can point the user's editor at an element with show_in_editor. Use it when you name an element they would otherwise have to look up by hand.");
