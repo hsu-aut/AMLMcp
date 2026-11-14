@@ -1,0 +1,16 @@
+[
+  {
+    "file": "a2-no-limit.aml",
+    "mutation": "chain: the system limit removed",
+    "fpbjs": [],
+    "checkFpb": ["A2", "G6"],
+    "reason": "FPB.js's AML importer keeps only the first system limit (CaexToFpbJson.js:270, 331) and empties the process container when there is none (:607), so its checker cannot see A2 on an imported document."
+  },
+  {
+    "file": "a2-second-limit.aml",
+    "mutation": "chain: a second system limit added to the process",
+    "fpbjs": ["G6"],
+    "checkFpb": ["A2", "G6"],
+    "reason": "FPB.js's AML importer keeps only the first system limit (CaexToFpbJson.js:270, 331) and empties the process container when there is none (:607), so its checker cannot see A2 on an imported document."
+  }
+]

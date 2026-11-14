@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CAEXFile FileName="b6-boundary-in-the-middle.aml" SchemaVersion="3.0" xmlns="http://www.dke.de/CAEX">
+  <Description>decomposed: the copy of Blank in the decomposition moved to the middle of its system limit</Description>
+  <InstanceHierarchy Name="Hierarchy">
+    <InternalElement Name="Parent" ID="p-1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Process">
+      <Attribute Name="Identification">
+        <Attribute Name="uniqueIdent">
+          <Value>p-1</Value>
+        </Attribute>
+        <Attribute Name="shortName">
+          <Value>Parent</Value>
+        </Attribute>
+        <Attribute Name="longName">
+          <Value>Parent</Value>
+        </Attribute>
+        <Attribute Name="versionNumber">
+          <Value>1</Value>
+        </Attribute>
+        <Attribute Name="revisionNumber">
+          <Value>0</Value>
+        </Attribute>
+      </Attribute>
+      <Attribute Name="ViewInformation">
+        <Attribute Name="position">
+          <Attribute Name="x">
+            <Value>0</Value>
+          </Attribute>
+          <Attribute Name="y">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="width">
+          <Value>800</Value>
+        </Attribute>
+        <Attribute Name="height">
+          <Value>600</Value>
+        </Attribute>
+      </Attribute>
+      <InternalElement Name="Parent limit" ID="p-1-l" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_SystemLimit">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>p-1-l</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Parent limit</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Parent limit</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>20</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>20</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>700</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>500</Value>
+          </Attribute>
+        </Attribute>
+      </InternalElement>
+      <InternalElement Name="Blank" ID="p-1-s1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Product">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>p-1-s1</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Blank</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Blank</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>40</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>120</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>60</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="pp-1-f1o" ID="p-1-f1o" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut" />
+      </InternalElement>
+      <InternalElement Name="Drilled" ID="p-1-s2" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Product">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>p-1-s2</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Drilled</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Drilled</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>400</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>120</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>60</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="pp-1-f2i" ID="p-1-f2i" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn" />
+      </InternalElement>
+      <InternalElement Name="Drill" ID="p-1-o1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_ProcessOperator">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>p-1-o1</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Drill</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Drill</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>150</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>80</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="refProcess">
+          <Value>c-1</Value>
+        </Attribute>
+        <ExternalInterface Name="pp-1-f1i" ID="p-1-f1i" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn" />
+        <ExternalInterface Name="pp-1-f2o" ID="p-1-f2o" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut" />
+      </InternalElement>
+      <InternalLink Name="flow p-1-f1" RefPartnerSideA="p-1-f1o" RefPartnerSideB="p-1-f1i" />
+      <InternalLink Name="flow p-1-f2" RefPartnerSideA="p-1-f2o" RefPartnerSideB="p-1-f2i" />
+    </InternalElement>
+    <InternalElement Name="Child" ID="c-1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Process">
+      <Attribute Name="Identification">
+        <Attribute Name="uniqueIdent">
+          <Value>c-1</Value>
+        </Attribute>
+        <Attribute Name="shortName">
+          <Value>Child</Value>
+        </Attribute>
+        <Attribute Name="longName">
+          <Value>Child</Value>
+        </Attribute>
+        <Attribute Name="versionNumber">
+          <Value>1</Value>
+        </Attribute>
+        <Attribute Name="revisionNumber">
+          <Value>0</Value>
+        </Attribute>
+      </Attribute>
+      <Attribute Name="ViewInformation">
+        <Attribute Name="position">
+          <Attribute Name="x">
+            <Value>0</Value>
+          </Attribute>
+          <Attribute Name="y">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="width">
+          <Value>800</Value>
+        </Attribute>
+        <Attribute Name="height">
+          <Value>600</Value>
+        </Attribute>
+      </Attribute>
+      <Attribute Name="refObj">
+        <Value>p-1-o1</Value>
+      </Attribute>
+      <InternalElement Name="Child limit" ID="c-1-l" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_SystemLimit">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>c-1-l</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Child limit</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Child limit</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>20</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>20</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>700</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>500</Value>
+          </Attribute>
+        </Attribute>
+      </InternalElement>
+      <InternalElement Name="Blank" ID="c-1-s1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Product">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>c-1-s1</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Blank</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Blank</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>250</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>120</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>60</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="refObj">
+          <Value>p-1-s1</Value>
+        </Attribute>
+        <ExternalInterface Name="pc-1-f1o" ID="c-1-f1o" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut" />
+      </InternalElement>
+      <InternalElement Name="Drilled" ID="c-1-s2" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_Product">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>c-1-s2</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Drilled</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Drilled</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>490</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>120</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>60</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="refObj">
+          <Value>p-1-s2</Value>
+        </Attribute>
+        <ExternalInterface Name="pc-1-f2i" ID="c-1-f2i" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn" />
+      </InternalElement>
+      <InternalElement Name="Inner" ID="c-1-o1" RefBaseSystemUnitPath="VDI_FPD@VDI_FPD_SystemUnitClassLib/FPD_ProcessOperator">
+        <Attribute Name="Identification">
+          <Attribute Name="uniqueIdent">
+            <Value>c-1-o1</Value>
+          </Attribute>
+          <Attribute Name="shortName">
+            <Value>Inner</Value>
+          </Attribute>
+          <Attribute Name="longName">
+            <Value>Inner</Value>
+          </Attribute>
+          <Attribute Name="versionNumber">
+            <Value>1</Value>
+          </Attribute>
+          <Attribute Name="revisionNumber">
+            <Value>0</Value>
+          </Attribute>
+        </Attribute>
+        <Attribute Name="ViewInformation">
+          <Attribute Name="position">
+            <Attribute Name="x">
+              <Value>100</Value>
+            </Attribute>
+            <Attribute Name="y">
+              <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="width">
+            <Value>150</Value>
+          </Attribute>
+          <Attribute Name="height">
+            <Value>80</Value>
+          </Attribute>
+        </Attribute>
+        <ExternalInterface Name="pc-1-f1i" ID="c-1-f1i" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn" />
+        <ExternalInterface Name="pc-1-f2o" ID="c-1-f2o" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut" />
+      </InternalElement>
+      <InternalLink Name="flow c-1-f1" RefPartnerSideA="c-1-f1o" RefPartnerSideB="c-1-f1i" />
+      <InternalLink Name="flow c-1-f2" RefPartnerSideA="c-1-f2o" RefPartnerSideB="c-1-f2i" />
+    </InternalElement>
+  </InstanceHierarchy>
+</CAEXFile>

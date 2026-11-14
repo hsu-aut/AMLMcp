@@ -18,5 +18,6 @@ export async function importPlan(amlPath) {
   const hierarchies = findFpdInstanceHierarchies(doc);
   if (hierarchies.length === 0) throw new Error('no FPD instance hierarchy in ' + amlPath);
   const result = convertCaexToFpbJson(doc, hierarchies[0]);
-  return { model: JSON.parse(result.value), warnings: result.warnings };
+  // The document's own Description: the faulty documents say there what was changed in them.
+  return { model: JSON.parse(result.value), warnings: result.warnings, description: doc.caexFile.description ?? null };
 }

@@ -1,0 +1,187 @@
+[
+  {
+    "file": "a3-one-state.aml",
+    "mutation": "chain: every state but Notebook removed, with its flows",
+    "rules": [
+      "A3",
+      "G1",
+      "G1",
+      "G1",
+      "G4",
+      "G4"
+    ]
+  },
+  {
+    "file": "a4-no-operator.aml",
+    "mutation": "chain: the three process operators removed, with their flows",
+    "rules": [
+      "A4",
+      "G4",
+      "G4",
+      "G4",
+      "G4",
+      "G4"
+    ]
+  },
+  {
+    "file": "b1-state-outside.aml",
+    "mutation": "chain: state Notebook moved far to the right of the system limit",
+    "rules": [
+      "B1",
+      "G6"
+    ]
+  },
+  {
+    "file": "b2-operator-half-outside.aml",
+    "mutation": "chain: operator Gehäuse prüfen moved half across the right border of the system limit",
+    "rules": [
+      "B2",
+      "G6"
+    ]
+  },
+  {
+    "file": "b3-resource-inside.aml",
+    "mutation": "resource: technical resource Chuck moved into the middle of the system limit",
+    "rules": [
+      "B3"
+    ]
+  },
+  {
+    "file": "b6-boundary-in-the-middle.aml",
+    "mutation": "decomposed: the copy of Blank in the decomposition moved to the middle of its system limit",
+    "rules": [
+      "B6"
+    ]
+  },
+  {
+    "file": "c1-flow-to-a-resource.aml",
+    "mutation": "resource: the flow Turn to Shaft relinked to end at technical resource Lathe",
+    "rules": [
+      "C1",
+      "G6"
+    ]
+  },
+  {
+    "file": "c2-flow-between-states.aml",
+    "mutation": "chain: the flow Notebook zerlegen to Zerlegtes Notebook relinked to start at state Strom",
+    "rules": [
+      "C2",
+      "G1",
+      "G6"
+    ]
+  },
+  {
+    "file": "c3-flow-between-operators.aml",
+    "mutation": "chain: the flow Zerlegtes Notebook to Gehäuse prüfen relinked to start at operator Notebook zerlegen",
+    "rules": [
+      "C3",
+      "G6",
+      "G6"
+    ]
+  },
+  {
+    "file": "c4-usage-between-operators.aml",
+    "mutation": "resource: the usage Turn to Chuck relinked to end at operator Polish",
+    "rules": [
+      "C4",
+      "G4"
+    ]
+  },
+  {
+    "file": "c5-duplicate-flow.aml",
+    "mutation": "chain: a second flow from Notebook to Notebook zerlegen",
+    "rules": [
+      "C5",
+      "G6"
+    ]
+  },
+  {
+    "file": "c9-mixed-branch.aml",
+    "mutation": "chain: an alternative flow from Notebook to Gehäuse prüfen beside its normal flow",
+    "rules": [
+      "C9",
+      "G6"
+    ]
+  },
+  {
+    "file": "d1-shared-unique-id.aml",
+    "mutation": "chain: state Strom given the unique identifier of state Notebook",
+    "rules": [
+      "D1",
+      "G6"
+    ]
+  },
+  {
+    "file": "d7-unnamed-state.aml",
+    "mutation": "chain: state Strom left without a name, a short name and a long name",
+    "rules": [
+      "D7",
+      "G6"
+    ]
+  },
+  {
+    "file": "d8-no-version.aml",
+    "mutation": "chain: the version number of state Befund removed",
+    "rules": [
+      "D8",
+      "G6"
+    ]
+  },
+  {
+    "file": "f5-missing-in-child.aml",
+    "mutation": "decomposed: the copy of Drilled removed from the decomposition, with its flow",
+    "rules": [
+      "A3",
+      "F5",
+      "G1"
+    ]
+  },
+  {
+    "file": "f8-branch-kinds-differ.aml",
+    "mutation": "decomposed: the alternative outputs of Drill made parallel in its decomposition",
+    "rules": [
+      "F8"
+    ]
+  },
+  {
+    "file": "f9-copies-differ.aml",
+    "mutation": "decomposed: the copy of Blank in the decomposition given another short name",
+    "rules": [
+      "F9"
+    ]
+  },
+  {
+    "file": "g1-operator-without-output.aml",
+    "mutation": "chain: the flow Prüfen to Befund removed",
+    "rules": [
+      "G1",
+      "G4"
+    ]
+  },
+  {
+    "file": "g3-self-flow.aml",
+    "mutation": "chain: a flow from state Notebook to itself",
+    "rules": [
+      "C2",
+      "G3",
+      "G6"
+    ]
+  },
+  {
+    "file": "g4-unconnected-state.aml",
+    "mutation": "chain: an energy state Abwärme without any flow added inside the system limit",
+    "rules": [
+      "G4",
+      "G6"
+    ]
+  },
+  {
+    "file": "g6-product-becomes-information.aml",
+    "mutation": "chain: state Zerlegtes Notebook made an information",
+    "rules": [
+      "G6",
+      "G6",
+      "G6"
+    ]
+  }
+]
