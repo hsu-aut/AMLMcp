@@ -77,7 +77,7 @@ public sealed class FpbLayoutTests
     [Fact]
     public void No_two_boxes_overlap()
     {
-        foreach (var spec in new[] { Chain(), Loop(), Fork() })
+        foreach (var spec in new[] { Chain(), Loop(), Fork(), LoopWithOutput() })
         {
             var boxes = Boxes(FpbLayout.Arrange(spec)).ToList();
             for (var i = 0; i < boxes.Count; i++)
@@ -103,6 +103,11 @@ public sealed class FpbLayoutTests
             new FpbOperatorSpec("Wash", F("Raw", "Water", "Clean"), F("Water", "Dirty")),
             new FpbOperatorSpec("Rinse", F("Dirty"), F("Clean")),
         });
+
+    // The state that loops back sits after the last column, where a boundary-out state also sits.
+    private static FpbProcessSpec LoopWithOutput() => new("Washing", "lib.aml",
+        new[] { "Dirty", "Water", "Clean" }.Select(n => new FpbStateSpec(n, "Product")).ToArray(),
+        new[] { new FpbOperatorSpec("Wash", F("Dirty", "Water"), F("Water", "Clean")) });
 
     private static FpbProcessSpec Fork() => new("Fork", "lib.aml",
         new[] { "In", "Left", "Right", "Out" }.Select(n => new FpbStateSpec(n, "Product")).ToArray(),

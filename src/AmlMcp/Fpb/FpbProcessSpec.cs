@@ -47,6 +47,16 @@ public static class FpbSpec
     public static IReadOnlyList<string> Faults(FpbProcessSpec spec)
     {
         var faults = new List<string>();
+        // A list with a hole in it (a null from a client) cannot be read further, and saying so is
+        // all the description can tell.
+        if (spec.States?.Any(s => s is null) == true) faults.Add("The list of states has an empty entry.");
+        if (spec.Operators?.Any(o => o is null) == true) faults.Add("The list of operators has an empty entry.");
+        if (spec.Resources?.Any(r => r is null) == true) faults.Add("The list of resources has an empty entry.");
+        foreach (var op in (spec.Operators ?? Array.Empty<FpbOperatorSpec>()).Where(o => o is not null))
+            if (op.Inputs?.Any(f => f is null) == true || op.Outputs?.Any(f => f is null) == true)
+                faults.Add($"Operator '{op.Name}' has an empty entry among its inputs or outputs.");
+        if (faults.Count > 0) return faults;
+
         var states = spec.States ?? Array.Empty<FpbStateSpec>();
         var operators = spec.Operators ?? Array.Empty<FpbOperatorSpec>();
         var resources = spec.Resources ?? Array.Empty<FpbResourceSpec>();
@@ -70,7 +80,7 @@ public static class FpbSpec
             .ToList();
         foreach (var (name, what) in names)
         {
-            if (string.IsNullOrWhiteSpace(name)) faults.Add($"A {what} is without a name.");
+            if (string.IsNullOrWhiteSpace(name)) faults.Add($"{(what == "operator" ? "An" : "A")} {what} is without a name.");
             WriteSpec.NoSlash(name, $"The {what}", faults);
         }
         WriteSpec.NoSlash(spec.SystemLimit, "The system limit", faults);

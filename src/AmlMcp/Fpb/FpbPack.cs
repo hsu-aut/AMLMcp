@@ -36,9 +36,20 @@ public sealed class FpbPack
 
     public IReadOnlyList<(string Alias, string FileName)> Dependencies { get; }
 
-    public static FpbPack Load(string packFile)
+    public static FpbPack Load(string packFile) => Parse(File.ReadAllText(packFile));
+
+    /// <summary>The VDI 3682 pack that travels inside the server.</summary>
+    public static FpbPack Default()
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(packFile));
+        using var stream = typeof(FpbPack).Assembly.GetManifestResourceStream("AmlMcp.Pack.vdi3682.json")
+            ?? throw new InvalidOperationException("The VDI 3682 pack is missing from the server assembly.");
+        using var reader = new StreamReader(stream);
+        return Parse(reader.ReadToEnd());
+    }
+
+    private static FpbPack Parse(string json)
+    {
+        using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var library = root.GetProperty("library");
 

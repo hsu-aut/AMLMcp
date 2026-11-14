@@ -68,7 +68,10 @@ public static class FpbLayout
         }
 
         double OperatorX(int c) => Left + Pad + c * (OperatorWidth + Gap);
-        var right = Left + Pad + Math.Max(columns, 1) * (OperatorWidth + Gap) - Gap + Pad;
+        // A state that is produced in the last column and consumed again sits after it, where the
+        // boundary-out states sit on the edge; the limit grows by one gap so they do not share a place.
+        var tail = group.Values.Contains(columns) ? Gap : 0;
+        var right = Left + Pad + Math.Max(columns, 1) * (OperatorWidth + Gap) - Gap + Pad + tail;
         var limit = new FpbBox(Left, Top, right - Left, rows * Row + 2 * Margin - 40);
 
         double RowY(int row) => Top + Margin + row * Row;

@@ -55,6 +55,17 @@ public class FpbPackTests
     }
 
     [Fact]
+    public void The_pack_travels_inside_the_server()
+    {
+        // A single-file publish leaves loose files behind, so the default pack is embedded.
+        var embedded = FpbPack.Default();
+        var file = FpbPack.Load(PackFile);
+        foreach (var part in Parts) Assert.Equal(file.ClassOf(part), embedded.ClassOf(part));
+        Assert.Equal(file.LibraryFileName, embedded.LibraryFileName);
+        Assert.Equal(file.Dependencies, embedded.Dependencies);
+    }
+
+    [Fact]
     public void An_unknown_part_is_refused_by_name()
     {
         var pack = FpbPack.Load(PackFile);
