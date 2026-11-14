@@ -205,7 +205,7 @@ invented around.
 
 ## The rules of `check_fpb`
 
-The catalogue is ported from `ModelChecker.js`, which carries 27 rules with the
+The catalogue is ported from `ModelChecker.js`, which carries 24 rules with the
 IDs A2, A3, A4, B1, B2, B3, B6, C1 to C5, C9, D1, D7, D8, E5, F5, F8, F9, G1,
 G3, G4, G6 and their severities. The port keeps the IDs and the severity, and
 adds per rule, in the shape `GuidelineRules` already uses:
@@ -229,10 +229,12 @@ Three notes the port has to carry:
 
 Rules of the standard the catalogue does not cover, found during the check and
 to be added with new IDs outside the A to G range: that only process operators
-may be decomposed (Blatt 1, section 2), the identification letters P, E, I, O,
-T and S at the start of a short name (Blatt 1, page 9), and the structure of a
+may be decomposed (Blatt 1, section 2), as X1, and the structure of a
 characteristic from Blatt 2 Bilder 5 to 7, of which only the setpoint and its
-limits are checked today (E5).
+limits are checked today (E5), as X2. The identification letters P, E, I, O, T
+and S at the start of a short name (Blatt 1, page 9) are not added: the file
+already says what an object is, by its class, and a letter in the name would say
+it twice.
 
 ## Reuse, in detail (Part C)
 
@@ -320,7 +322,7 @@ beside it".
 
 Recorded because the same mistakes are easy to make again.
 
-- **It invented eleven rules** while a catalogue of 27, derived from the
+- **It invented eleven rules** while a catalogue of 24, derived from the
   standard and unified across three repositories, already existed in FPB.js.
 - **It put every element inside the system limit.** Technical resources lie
   outside it: Blatt 1 Bild 4, the library's own description of
