@@ -110,6 +110,7 @@ nuget.org the PlugIn Manager finds it by itself. The editor is not needed for an
 | `check_guidelines` | What the document makes of the AutomationML association's conventions for modelling libraries: naming and casing of libraries, files, classes and attributes, what a library says about its origin, versioning, attributes derived from attribute types, units that fit their data type, and where external libraries are kept. Every finding names the rule it comes from. These are conventions, not the standard: nothing here refuses a write or an edit |
 | `show_in_editor` | Expands and selects one element in the AutomationML Editor the user is working in, so an answer becomes a place in their tree. The editor confirms; without an answer the tool reports that nothing was shown |
 | `write_aml_document` | Creates a document from a description, not from XML: the server renders the CAEX, generates every ID, writes the link partners in the form that resolves and adds the classes a description uses when it names no library. A library can carry its Description, Version and origin, and an attribute the attribute type it derives from, which is what the library conventions ask for. With `preview` it renders and checks without writing. It refuses a description that would not resolve, and writes nothing in that case |
+| `write_fpb_process` | Writes a process in the words of VDI 3682: states (product, energy, information), operators with the states each takes and gives, and technical resources. The server renders the FPD AutomationML, arranges it in layers and writes it against the FPD library you name. A state produced by nobody is a boundary state coming in, one consumed by nobody a boundary state going out. Goes through the same schema and reference check as `write_aml_document`, and also takes `preview` |
 | `edit_aml_document` | Changes an existing document through a list of operations, applied in order and all or none: add, remove, rename, set a class or a role, set or remove an attribute, add or remove an interface, add or remove a link, add a class to a library, set a Description or a Version on a library, a class or an element. Everything the operations do not touch stays byte for byte as it was, and a document the server cannot reproduce exactly is refused rather than rewritten. The answer is a diff on the model. With `preview` it applies and checks without writing. It refuses an edit that would break the schema or leave a reference dangling that resolved before |
 
 ### The library conventions
@@ -140,6 +141,42 @@ Source: *AutomationML Guideline fuer Bibliotheksentwicklung* V1.4.6 (2025-02), i
 edition, *Conventions for modelling AutomationML libraries* V1.0.0 (2023-11), is older and does not
 carry the extension families, the version references or the rule about globally unique IDs. Neither
 document is part of this repository.
+
+### Process descriptions
+
+`write_fpb_process` takes a process, not CAEX. The description names what the process is and the server
+decides how AutomationML says it:
+
+```json
+{
+  "name": "Drilling",
+  "library": "C:/libs/fpd",
+  "states": [{"name": "Blank", "kind": "Product"}, {"name": "Drilled blank", "kind": "Product"}],
+  "operators": [{"name": "Drill", "inputs": [{"state": "Blank"}], "outputs": [{"state": "Drilled blank"}], "uses": ["Drill press"]}],
+  "resources": [{"name": "Drill press"}]
+}
+```
+
+A flow exists because an operator names a state, with `flow` set to `normal` (the default), `parallel` or
+`alternative`. `library` is the FPD library file (`VDI_FPD_DomainLibrary_v0.7.aml`) or the directory that
+holds it; the three libraries it refers to have to lie beside it, and all of them inside a `--root`
+directory. Which class plays which part is read from
+[`src/AmlMcp/packs/vdi3682/pack.json`](src/AmlMcp/packs/vdi3682/pack.json), so no name of the library is
+written in the code. This is part A of the VDI 3682 stage: checking a process against the rule catalogue and
+decomposing an operator come later.
+
+The acceptance test is a set of eight descriptions in [`test/fpb-oracle/cases`](test/fpb-oracle/cases).
+A C# test proves the server writes the committed documents, and a Node test lets the importer of FPB.js read
+them and compares what it finds, by names and kinds, with an expectation written by hand. The Node test
+needs a checkout of FPB.js:
+
+```bash
+cd test/fpb-oracle
+npm install
+FPBJS_DIR=/path/to/FPB.JS npx vitest run
+```
+
+It does not run in CI yet. A golden document that is missing is written by a run with `FPB_WRITE_GOLDEN=1`.
 
 Each tool returns text for the model and `structuredContent` for programs; the record types are in
 [`src/AmlMcp/Dto.cs`](src/AmlMcp/Dto.cs). There are two resources, `aml://documents` and

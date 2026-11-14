@@ -5,6 +5,17 @@ changed is part of 0.2.0. Anyone coming from 0.1.2 therefore gets everything lis
 
 ## Unreleased
 
+### A process in the words of VDI 3682
+
+- `write_fpb_process` writes a process from a description of its states, operators and technical
+  resources: the server renders the FPD AutomationML with identification, geometry, interfaces and
+  links, arranges it in layers, and runs it through the same schema and reference check as every
+  other write. It is the fourteenth tool.
+- Which class of the FPD library plays which part is read from a pack file, not written in the code.
+- An interface can carry attributes, which a flow port needs for its coordinate.
+- Eight descriptions are the acceptance test: a Node test lets the AML import of FPB.js read the
+  committed documents and compares the plan it finds with one written by hand. It runs locally.
+
 ### The server checks the library conventions
 
 - `check_guidelines` reports what a document makes of the AutomationML association's conventions
