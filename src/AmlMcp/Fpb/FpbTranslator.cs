@@ -52,8 +52,8 @@ public static class FpbTranslator
             : arrangement.Operators.TryGetValue(name, out var o) ? o
             : arrangement.Resources[name];
 
-        // Ports of one side are spread along the edge, so two flows do not leave from one point.
-        double Spread(FpbBox box, int index, int count) => box.Y + box.Height * (index + 1) / (count + 1);
+        // Ports of one edge are spread along it, so two flows do not leave from one point.
+        double Spread(FpbBox box, int index, int count) => box.X + box.Width * (index + 1) / (count + 1);
 
         var operators = spec.Operators ?? Array.Empty<FpbOperatorSpec>();
         foreach (var op in operators)
@@ -66,8 +66,8 @@ public static class FpbTranslator
             {
                 var flow = pack.Flow(Kind(inputs[i]));
                 var state = Box(inputs[i].State);
-                var from = Interface(inputs[i].State, flow.Out, state.X + state.Width, state.Y + state.Height / 2);
-                var to = Interface(op.Name, flow.In, box.X, Spread(box, i, inputs.Count));
+                var from = Interface(inputs[i].State, flow.Out, state.X + state.Width / 2, state.Y + state.Height);
+                var to = Interface(op.Name, flow.In, Spread(box, i, inputs.Count), box.Y);
                 Link(inputs[i].State, op.Name, from, to);
             }
 
@@ -75,8 +75,8 @@ public static class FpbTranslator
             {
                 var flow = pack.Flow(Kind(outputs[i]));
                 var state = Box(outputs[i].State);
-                var from = Interface(op.Name, flow.Out, box.X + box.Width, Spread(box, i, outputs.Count));
-                var to = Interface(outputs[i].State, flow.In, state.X, state.Y + state.Height / 2);
+                var from = Interface(op.Name, flow.Out, Spread(box, i, outputs.Count), box.Y + box.Height);
+                var to = Interface(outputs[i].State, flow.In, state.X + state.Width / 2, state.Y);
                 Link(op.Name, outputs[i].State, from, to);
             }
 
@@ -86,8 +86,8 @@ public static class FpbTranslator
                 var usage = pack.Flow("usage");
                 var resource = Box(uses[i]);
                 // The operator is side A and the resource side B: the importer reads a usage in that direction.
-                var from = Interface(op.Name, usage.Out, box.X + box.Width * (i + 1) / (uses.Count + 1), box.Y + box.Height);
-                var to = Interface(uses[i], usage.In, resource.X + resource.Width / 2, resource.Y);
+                var from = Interface(op.Name, usage.Out, box.X + box.Width, box.Y + box.Height * (i + 1) / (uses.Count + 1));
+                var to = Interface(uses[i], usage.In, resource.X, resource.Y + resource.Height / 2);
                 Link(op.Name, uses[i], from, to);
             }
         }

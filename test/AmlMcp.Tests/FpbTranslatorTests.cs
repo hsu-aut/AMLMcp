@@ -16,6 +16,32 @@ public sealed class FpbTranslatorTests : IDisposable
 
     private static FpbFlowSpec[] F(params string[] states) => states.Select(s => new FpbFlowSpec(s)).ToArray();
 
+    /// <summary>
+    /// The flow runs from top to bottom, so it leaves an element by its lower edge and enters the
+    /// next by its upper edge. A port on a side facing away from its partner draws the flow
+    /// across the element.
+    /// </summary>
+    [Fact]
+    public void A_flow_leaves_by_the_lower_edge_and_enters_by_the_upper_edge()
+    {
+        var process = Process(Render(FpbProcessSpecTests.Sound()));
+        var blank = Child(process, "Blank");
+        var drill = Child(process, "Drill");
+
+        double Num(XElement e, params string[] path)
+        {
+            var a = Attr(e, path[0])!;
+            for (var i = 1; i < path.Length; i++) a = Attr(a, path[i])!;
+            return double.Parse((string)a.Element(C + "Value")!, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        double PortY(XElement port) => Num(port, "PortCoordinate", "y");
+        double Top(XElement e) => Num(e, "ViewInformation", "position", "y");
+        double Height(XElement e) => Num(e, "ViewInformation", "height");
+
+        Assert.Equal(Top(blank) + Height(blank), PortY(Interfaces(blank, "FPD_FlowOut").Single()));
+        Assert.Equal(Top(drill), PortY(Interfaces(drill, "FPD_FlowIn").First()));
+    }
+
     private static XElement Render(FpbProcessSpec spec) =>
         CaexWriter.Document(SpecCompletion.Complete(FpbTranslator.Translate(spec, Pack, LibraryPath)), "written.aml");
 
