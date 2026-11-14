@@ -8,3 +8,5 @@ publish/
 *.nupkg
 build/
 plugin/**/runtime/
+
+test/fpb-oracle/node_modules/
