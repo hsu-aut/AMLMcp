@@ -21,16 +21,20 @@ public static class FpbCheck
     {
         var views = FpbReader.Read(model, pack);
 
+        // One map for every rule that follows refObj, so they all agree on what "the same state" is.
+        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in views) foreach (var e in Elements(v)) byId.TryAdd(e.Id, e);
+
         var findings = views.SelectMany(v =>
                 SystemLimitRules(v)
                     .Concat(EndRules(v))
                     .Concat(BranchRules(v))
                     .Concat(NameRules(v))
                     .Concat(ConnectionRules(v))
-                    .Concat(GeometryRules(v))
-                    .Concat(DecompositionRules(v)))
-            .Concat(UniqueIdRules(views))
-            .Concat(CopyRules(views))
+                    .Concat(GeometryRules(v, byId))
+                    .Concat(DecompositionRules(v, byId)))
+            .Concat(UniqueIdRules(views, byId))
+            .Concat(CopyRules(views, byId))
             .Select(Info)
             .OrderBy(f => f.Severity switch { "error" => 0, "warning" => 1, _ => 2 })
             .ThenBy(f => f.Rule, StringComparer.Ordinal)
@@ -201,7 +205,7 @@ public static class FpbCheck
         : Elements(v).Count(e => Placed(e) is null);
 
     /// <summary>B1, B2, B3, B6. An object without geometry, or a process without a system limit that has geometry, is skipped.</summary>
-    internal static IEnumerable<FpbFinding> GeometryRules(FpbProcessView v)
+    internal static IEnumerable<FpbFinding> GeometryRules(FpbProcessView v, IReadOnlyDictionary<string, FpbObject> byId)
     {
         if (v.SystemLimits.Count == 0 || Placed(v.SystemLimits[0]) is not { } limit) yield break;
 
@@ -232,10 +236,6 @@ public static class FpbCheck
         }
 
         if (v.Parent is null || v.ParentOperator is null) yield break;
-        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
-        for (var w = (FpbProcessView?)v; w is not null; w = w.Parent)
-            foreach (var e in Elements(w)) byId.TryAdd(e.Id, e);
-
         var boundary = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in v.Parent.Flows)
         {
@@ -256,12 +256,9 @@ public static class FpbCheck
     /// D1, over the whole document. The copies of a state on several layers (joined by refObj) are
     /// one element and count once.
     /// </summary>
-    internal static IEnumerable<FpbFinding> UniqueIdRules(IReadOnlyList<FpbProcessView> views)
+    internal static IEnumerable<FpbFinding> UniqueIdRules(IReadOnlyList<FpbProcessView> views, IReadOnlyDictionary<string, FpbObject> byId)
     {
         var all = views.SelectMany(v => Elements(v).Select(e => (Element: e, View: v))).ToList();
-        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (e, _) in all) byId.TryAdd(e.Id, e);
-
         var roots = new Dictionary<string, (FpbObject Element, FpbProcessView View)>(StringComparer.OrdinalIgnoreCase);
         foreach (var (e, view) in all) roots.TryAdd(FpbReader.RootId(e, byId), (e, view));
 
@@ -277,18 +274,6 @@ public static class FpbCheck
         }
     }
 
-    /// <summary>The ids of this process, its ancestors and its children, so <see cref="FpbReader.RootId"/> can follow a refObj chain upwards.</summary>
-    private static Dictionary<string, FpbObject> Lookup(FpbProcessView v)
-    {
-        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
-        var seen = new HashSet<FpbProcessView>();
-        for (var w = v; w is not null && seen.Add(w); w = w.Parent)
-            foreach (var e in Elements(w)) byId.TryAdd(e.Id, e);
-        foreach (var child in v.ChildOf.Values)
-            foreach (var e in Elements(child)) byId.TryAdd(e.Id, e);
-        return byId;
-    }
-
     /// <summary>"alternative" or "parallel" when two or more flows are all of that kind, else null.</summary>
     private static string? BranchKind(IReadOnlyList<FpbConnection> flows)
     {
@@ -299,9 +284,8 @@ public static class FpbCheck
     }
 
     /// <summary>F5, F8: an operator against the child process that decomposes it.</summary>
-    internal static IEnumerable<FpbFinding> DecompositionRules(FpbProcessView v)
+    internal static IEnumerable<FpbFinding> DecompositionRules(FpbProcessView v, IReadOnlyDictionary<string, FpbObject> byId)
     {
-        var byId = Lookup(v);
         foreach (var o in v.Operators)
         {
             if (!v.ChildOf.TryGetValue(o.Id, out var child) || child == v) continue;
@@ -377,11 +361,8 @@ public static class FpbCheck
     private static readonly string[] AspectNames = ["name", "short name", "long name", "version", "revision", "characteristics"];
 
     /// <summary>F9: the copies of one state on several layers must agree.</summary>
-    internal static IEnumerable<FpbFinding> CopyRules(IReadOnlyList<FpbProcessView> views)
+    internal static IEnumerable<FpbFinding> CopyRules(IReadOnlyList<FpbProcessView> views, IReadOnlyDictionary<string, FpbObject> byId)
     {
-        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
-        foreach (var v in views) foreach (var e in Elements(v)) byId.TryAdd(e.Id, e);
-
         var groups = new Dictionary<string, List<(FpbObject State, FpbProcessView View)>>(StringComparer.OrdinalIgnoreCase);
         foreach (var v in views)
             foreach (var s in v.States)

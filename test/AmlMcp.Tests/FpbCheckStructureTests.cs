@@ -240,13 +240,18 @@ public sealed class FpbCheckStructureTests
         Assert.Single(d1.Involved);
     }
 
+    // Two elements, two CAEX IDs, one refObj between them and one unique identifier, as FPB.js
+    // writes the copy of a boundary state: one element for D1, one group for F9.
     [Fact]
     public void The_copy_of_a_boundary_state_is_not_D1()
     {
-        var d = Good();
-        Attr(Attr(d.B, "Identification")!, "uniqueIdent")!.Element(C + "Value")!.Value = "p-a";
-        d.B.Add(FpbTestDocuments.Attribute("refObj", "p-a"));
-        Assert.DoesNotContain("D1", Ids(d.Root)); // the copies differ in name, which is F9
+        var root = FpbTestDocuments.Decomposed();
+        var copy = root.Descendants(C + "InternalElement").First(e => (string?)e.Attribute("ID") == "c-1-s1");
+        Attr(Attr(copy, "Identification")!, "uniqueIdent")!.Element(C + "Value")!.Value = "p-1-s1";
+        Assert.Empty(Ids(root));
+
+        Attr(Attr(copy, "Identification")!, "shortName")!.Element(C + "Value")!.Value = "Renamed";
+        Assert.Equal(new[] { "F9" }, Ids(root));
     }
 
     // FPB.js reads such a link as a flow of its out side's kind (CaexToFpbJson.js:466-472) and

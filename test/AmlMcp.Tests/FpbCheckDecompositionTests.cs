@@ -18,12 +18,8 @@ public sealed class FpbCheckDecompositionTests
         e.Elements(C + "Attribute").First(a => (string?)a.Attribute("Name") == name);
 
     [Fact]
-    public void A_consistent_decomposition_has_no_F_finding()
-    {
-        Assert.Empty(Findings(FpbTestDocuments.Decomposed(), "F5", "F8", "F9"));
-        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(FpbTestDocuments.Decomposed()), Pack).Findings
-            .Where(f => f.Severity != "info" && f.Rule is not ("D8" or "D1")));
-    }
+    public void A_consistent_decomposition_has_no_finding() =>
+        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(FpbTestDocuments.Decomposed()), Pack).Findings);
 
     [Fact]
     public void A_parent_state_missing_in_the_child_is_F5()
@@ -182,13 +178,27 @@ public sealed class FpbCheckDecompositionTests
         Assert.Empty(Findings(root, "F5", "F8"));
     }
 
+    // The cycle is cut where it closes. FPB.js reports nothing on this document either.
     [Fact]
-    public void A_decomposition_pointing_at_an_ancestor_gives_no_endless_walk()
+    public void A_decomposition_pointing_at_an_ancestor_gives_no_endless_walk_and_no_finding()
     {
         var root = FpbTestDocuments.Decomposed();
         ById(root, "c-1-o1").Add(FpbTestDocuments.Attribute("refProcess", "p-1"));
         ById(root, "p-1").Add(FpbTestDocuments.Attribute("refObj", "c-1-o1"));
-        var ex = Record.Exception(() => Findings(root, "F5", "F8", "F9"));
-        Assert.Null(ex);
+        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(root), Pack).Findings);
+    }
+
+    // The copies carry the unique identifier of their original, as FPB.js writes them; FPB.js
+    // strips the braces of a refObj as well and reports nothing here.
+    [Fact]
+    public void A_refObj_in_braces_still_joins_a_copy_to_its_original()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        foreach (var (copy, original) in new[] { ("c-1-s1", "p-1-s1"), ("c-1-s2", "p-1-s2") })
+        {
+            Attr(ById(root, copy), "refObj").Element(C + "Value")!.Value = "{" + original + "}";
+            Attr(Attr(ById(root, copy), "Identification"), "uniqueIdent").Element(C + "Value")!.Value = original;
+        }
+        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(root), Pack).Findings);
     }
 }

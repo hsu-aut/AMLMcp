@@ -102,7 +102,7 @@ public static class FpbReader
         }
 
         Connect(model, pack, views, objects, viewOfElement);
-        Link(views, viewOfElement);
+        Link(views);
         return views;
     }
 
@@ -154,11 +154,9 @@ public static class FpbReader
         return declared is not null && objects.TryGetValue(declared, out var found) ? found : null;
     }
 
-    private static void Link(List<FpbProcessView> views, Dictionary<XElement, FpbProcessView> viewOfElement)
+    private static void Link(List<FpbProcessView> views)
     {
         var operators = views.SelectMany(v => v.Operators.Select(o => (View: v, Operator: o))).ToList();
-        var byProcessId = new Dictionary<string, FpbProcessView>(StringComparer.OrdinalIgnoreCase);
-        foreach (var v in views) byProcessId.TryAdd(v.Process.Id, v);
 
         foreach (var view in views)
         {
