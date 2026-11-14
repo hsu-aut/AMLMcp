@@ -1,0 +1,46 @@
+{
+  "name": "Merging",
+  "states": [
+    {
+      "name": "Left input",
+      "kind": "Product"
+    },
+    {
+      "name": "Right input",
+      "kind": "Product"
+    },
+    {
+      "name": "Mixture",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Mix left",
+      "inputs": [
+        {
+          "state": "Left input"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Mixture"
+        }
+      ]
+    },
+    {
+      "name": "Mix right",
+      "inputs": [
+        {
+          "state": "Right input"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Mixture"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

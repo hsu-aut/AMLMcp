@@ -1,0 +1,81 @@
+{
+  "systemLimit": "Assembly",
+  "operators": [
+    "Join parts",
+    "Pack"
+  ],
+  "states": [
+    {
+      "name": "Housing",
+      "kind": "Product"
+    },
+    {
+      "name": "Cover",
+      "kind": "Product"
+    },
+    {
+      "name": "Power",
+      "kind": "Energy"
+    },
+    {
+      "name": "Unit",
+      "kind": "Product"
+    },
+    {
+      "name": "Report",
+      "kind": "Information"
+    },
+    {
+      "name": "Packed unit",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Housing",
+      "to": "Join parts",
+      "kind": "Flow"
+    },
+    {
+      "from": "Cover",
+      "to": "Join parts",
+      "kind": "Flow"
+    },
+    {
+      "from": "Power",
+      "to": "Join parts",
+      "kind": "Flow"
+    },
+    {
+      "from": "Join parts",
+      "to": "Unit",
+      "kind": "Flow"
+    },
+    {
+      "from": "Unit",
+      "to": "Pack",
+      "kind": "Flow"
+    },
+    {
+      "from": "Pack",
+      "to": "Packed unit",
+      "kind": "Flow"
+    },
+    {
+      "from": "Pack",
+      "to": "Report",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Housing",
+    "Cover",
+    "Power"
+  ],
+  "boundaryOut": [
+    "Packed unit",
+    "Report"
+  ]
+}

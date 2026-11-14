@@ -1,0 +1,61 @@
+{
+  "name": "Turning",
+  "states": [
+    {
+      "name": "Bar",
+      "kind": "Product"
+    },
+    {
+      "name": "Shaft",
+      "kind": "Product"
+    },
+    {
+      "name": "Polished shaft",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Turn",
+      "inputs": [
+        {
+          "state": "Bar"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Shaft"
+        }
+      ],
+      "uses": [
+        "Lathe",
+        "Chuck"
+      ]
+    },
+    {
+      "name": "Polish",
+      "inputs": [
+        {
+          "state": "Shaft"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Polished shaft"
+        }
+      ],
+      "uses": [
+        "Lathe"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "name": "Lathe"
+    },
+    {
+      "name": "Chuck"
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

@@ -1,0 +1,70 @@
+{
+  "name": "Notebook zerlegen und prüfen",
+  "states": [
+    {
+      "name": "Notebook",
+      "kind": "Product"
+    },
+    {
+      "name": "Strom",
+      "kind": "Energy"
+    },
+    {
+      "name": "Zerlegtes Notebook",
+      "kind": "Product"
+    },
+    {
+      "name": "Geprüftes Gehäuse",
+      "kind": "Product"
+    },
+    {
+      "name": "Befund",
+      "kind": "Information"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Notebook zerlegen",
+      "inputs": [
+        {
+          "state": "Notebook"
+        },
+        {
+          "state": "Strom"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Zerlegtes Notebook"
+        }
+      ]
+    },
+    {
+      "name": "Gehäuse prüfen",
+      "inputs": [
+        {
+          "state": "Zerlegtes Notebook"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Geprüftes Gehäuse"
+        }
+      ]
+    },
+    {
+      "name": "Prüfen",
+      "inputs": [
+        {
+          "state": "Geprüftes Gehäuse"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Befund"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

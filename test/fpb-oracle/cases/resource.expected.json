@@ -1,0 +1,67 @@
+{
+  "systemLimit": "Turning",
+  "operators": [
+    "Turn",
+    "Polish"
+  ],
+  "states": [
+    {
+      "name": "Bar",
+      "kind": "Product"
+    },
+    {
+      "name": "Shaft",
+      "kind": "Product"
+    },
+    {
+      "name": "Polished shaft",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Bar",
+      "to": "Turn",
+      "kind": "Flow"
+    },
+    {
+      "from": "Turn",
+      "to": "Shaft",
+      "kind": "Flow"
+    },
+    {
+      "from": "Shaft",
+      "to": "Polish",
+      "kind": "Flow"
+    },
+    {
+      "from": "Polish",
+      "to": "Polished shaft",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [
+    "Lathe",
+    "Chuck"
+  ],
+  "usages": [
+    {
+      "operator": "Turn",
+      "resource": "Lathe"
+    },
+    {
+      "operator": "Turn",
+      "resource": "Chuck"
+    },
+    {
+      "operator": "Polish",
+      "resource": "Lathe"
+    }
+  ],
+  "boundaryIn": [
+    "Bar"
+  ],
+  "boundaryOut": [
+    "Polished shaft"
+  ]
+}

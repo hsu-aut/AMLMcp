@@ -1,0 +1,39 @@
+{
+  "name": "Washing",
+  "states": [
+    {
+      "name": "Dirty part",
+      "kind": "Product"
+    },
+    {
+      "name": "Water",
+      "kind": "Product"
+    },
+    {
+      "name": "Clean part",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Wash",
+      "inputs": [
+        {
+          "state": "Dirty part"
+        },
+        {
+          "state": "Water"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Water"
+        },
+        {
+          "state": "Clean part"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

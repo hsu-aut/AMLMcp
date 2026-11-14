@@ -1,0 +1,50 @@
+{
+  "systemLimit": "Washing",
+  "operators": [
+    "Wash"
+  ],
+  "states": [
+    {
+      "name": "Dirty part",
+      "kind": "Product"
+    },
+    {
+      "name": "Water",
+      "kind": "Product"
+    },
+    {
+      "name": "Clean part",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Dirty part",
+      "to": "Wash",
+      "kind": "Flow"
+    },
+    {
+      "from": "Water",
+      "to": "Wash",
+      "kind": "Flow"
+    },
+    {
+      "from": "Wash",
+      "to": "Water",
+      "kind": "Flow"
+    },
+    {
+      "from": "Wash",
+      "to": "Clean part",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Dirty part"
+  ],
+  "boundaryOut": [
+    "Clean part"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "systemLimit": "Merging",
+  "operators": [
+    "Mix left",
+    "Mix right"
+  ],
+  "states": [
+    {
+      "name": "Left input",
+      "kind": "Product"
+    },
+    {
+      "name": "Right input",
+      "kind": "Product"
+    },
+    {
+      "name": "Mixture",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Left input",
+      "to": "Mix left",
+      "kind": "Flow"
+    },
+    {
+      "from": "Right input",
+      "to": "Mix right",
+      "kind": "Flow"
+    },
+    {
+      "from": "Mix left",
+      "to": "Mixture",
+      "kind": "Flow"
+    },
+    {
+      "from": "Mix right",
+      "to": "Mixture",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Left input",
+    "Right input"
+  ],
+  "boundaryOut": [
+    "Mixture"
+  ]
+}

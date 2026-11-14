@@ -1,0 +1,38 @@
+{
+  "name": "Sort",
+  "states": [
+    {
+      "name": "Part",
+      "kind": "Product"
+    },
+    {
+      "name": "Good part",
+      "kind": "Product"
+    },
+    {
+      "name": "Scrap",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Test",
+      "inputs": [
+        {
+          "state": "Part"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Good part",
+          "flow": "alternative"
+        },
+        {
+          "state": "Scrap",
+          "flow": "alternative"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

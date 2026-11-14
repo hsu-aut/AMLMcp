@@ -1,0 +1,29 @@
+{
+  "name": "One operator",
+  "states": [
+    {
+      "name": "Blank",
+      "kind": "Product"
+    },
+    {
+      "name": "Drilled blank",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Drill",
+      "inputs": [
+        {
+          "state": "Blank"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Drilled blank"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

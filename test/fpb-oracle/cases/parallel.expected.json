@@ -1,0 +1,65 @@
+{
+  "systemLimit": "Fork and join",
+  "operators": [
+    "Split",
+    "Join"
+  ],
+  "states": [
+    {
+      "name": "Raw",
+      "kind": "Product"
+    },
+    {
+      "name": "Left half",
+      "kind": "Product"
+    },
+    {
+      "name": "Right half",
+      "kind": "Product"
+    },
+    {
+      "name": "Whole",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Raw",
+      "to": "Split",
+      "kind": "Flow"
+    },
+    {
+      "from": "Split",
+      "to": "Left half",
+      "kind": "ParallelFlow"
+    },
+    {
+      "from": "Split",
+      "to": "Right half",
+      "kind": "ParallelFlow"
+    },
+    {
+      "from": "Left half",
+      "to": "Join",
+      "kind": "ParallelFlow"
+    },
+    {
+      "from": "Right half",
+      "to": "Join",
+      "kind": "ParallelFlow"
+    },
+    {
+      "from": "Join",
+      "to": "Whole",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Raw"
+  ],
+  "boundaryOut": [
+    "Whole"
+  ]
+}

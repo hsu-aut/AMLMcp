@@ -1,0 +1,60 @@
+{
+  "name": "Fork and join",
+  "states": [
+    {
+      "name": "Raw",
+      "kind": "Product"
+    },
+    {
+      "name": "Left half",
+      "kind": "Product"
+    },
+    {
+      "name": "Right half",
+      "kind": "Product"
+    },
+    {
+      "name": "Whole",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Split",
+      "inputs": [
+        {
+          "state": "Raw"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Left half",
+          "flow": "parallel"
+        },
+        {
+          "state": "Right half",
+          "flow": "parallel"
+        }
+      ]
+    },
+    {
+      "name": "Join",
+      "inputs": [
+        {
+          "state": "Left half",
+          "flow": "parallel"
+        },
+        {
+          "state": "Right half",
+          "flow": "parallel"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Whole"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}

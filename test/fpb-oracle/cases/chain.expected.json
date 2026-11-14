@@ -1,0 +1,76 @@
+{
+  "systemLimit": "Notebook zerlegen und prüfen",
+  "operators": [
+    "Notebook zerlegen",
+    "Gehäuse prüfen",
+    "Prüfen"
+  ],
+  "states": [
+    {
+      "name": "Notebook",
+      "kind": "Product"
+    },
+    {
+      "name": "Strom",
+      "kind": "Energy"
+    },
+    {
+      "name": "Zerlegtes Notebook",
+      "kind": "Product"
+    },
+    {
+      "name": "Geprüftes Gehäuse",
+      "kind": "Product"
+    },
+    {
+      "name": "Befund",
+      "kind": "Information"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Notebook",
+      "to": "Notebook zerlegen",
+      "kind": "Flow"
+    },
+    {
+      "from": "Strom",
+      "to": "Notebook zerlegen",
+      "kind": "Flow"
+    },
+    {
+      "from": "Notebook zerlegen",
+      "to": "Zerlegtes Notebook",
+      "kind": "Flow"
+    },
+    {
+      "from": "Zerlegtes Notebook",
+      "to": "Gehäuse prüfen",
+      "kind": "Flow"
+    },
+    {
+      "from": "Gehäuse prüfen",
+      "to": "Geprüftes Gehäuse",
+      "kind": "Flow"
+    },
+    {
+      "from": "Geprüftes Gehäuse",
+      "to": "Prüfen",
+      "kind": "Flow"
+    },
+    {
+      "from": "Prüfen",
+      "to": "Befund",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Notebook",
+    "Strom"
+  ],
+  "boundaryOut": [
+    "Befund"
+  ]
+}

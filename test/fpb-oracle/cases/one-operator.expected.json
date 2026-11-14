@@ -1,0 +1,36 @@
+{
+  "systemLimit": "One operator",
+  "operators": [
+    "Drill"
+  ],
+  "states": [
+    {
+      "name": "Blank",
+      "kind": "Product"
+    },
+    {
+      "name": "Drilled blank",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Blank",
+      "to": "Drill",
+      "kind": "Flow"
+    },
+    {
+      "from": "Drill",
+      "to": "Drilled blank",
+      "kind": "Flow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Blank"
+  ],
+  "boundaryOut": [
+    "Drilled blank"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "systemLimit": "Sort",
+  "operators": [
+    "Test"
+  ],
+  "states": [
+    {
+      "name": "Part",
+      "kind": "Product"
+    },
+    {
+      "name": "Good part",
+      "kind": "Product"
+    },
+    {
+      "name": "Scrap",
+      "kind": "Product"
+    }
+  ],
+  "flows": [
+    {
+      "from": "Part",
+      "to": "Test",
+      "kind": "Flow"
+    },
+    {
+      "from": "Test",
+      "to": "Good part",
+      "kind": "AlternativeFlow"
+    },
+    {
+      "from": "Test",
+      "to": "Scrap",
+      "kind": "AlternativeFlow"
+    }
+  ],
+  "resources": [],
+  "usages": [],
+  "boundaryIn": [
+    "Part"
+  ],
+  "boundaryOut": [
+    "Good part",
+    "Scrap"
+  ]
+}

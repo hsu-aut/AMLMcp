@@ -1,0 +1,67 @@
+{
+  "name": "Assembly",
+  "states": [
+    {
+      "name": "Housing",
+      "kind": "Product"
+    },
+    {
+      "name": "Cover",
+      "kind": "Product"
+    },
+    {
+      "name": "Power",
+      "kind": "Energy"
+    },
+    {
+      "name": "Unit",
+      "kind": "Product"
+    },
+    {
+      "name": "Report",
+      "kind": "Information"
+    },
+    {
+      "name": "Packed unit",
+      "kind": "Product"
+    }
+  ],
+  "operators": [
+    {
+      "name": "Join parts",
+      "inputs": [
+        {
+          "state": "Housing"
+        },
+        {
+          "state": "Cover"
+        },
+        {
+          "state": "Power"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Unit"
+        }
+      ]
+    },
+    {
+      "name": "Pack",
+      "inputs": [
+        {
+          "state": "Unit"
+        }
+      ],
+      "outputs": [
+        {
+          "state": "Packed unit"
+        },
+        {
+          "state": "Report"
+        }
+      ]
+    }
+  ],
+  "library": "../../AmlMcp.Tests/fixtures/fpd"
+}
