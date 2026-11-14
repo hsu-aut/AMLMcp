@@ -285,7 +285,7 @@ public static class FpbCheck
             var childRoots = child.States.Select(s => FpbReader.RootId(s, byId)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var missing = incoming.Select(c => c.Source).Concat(outgoing.Select(c => c.Target))
-                .Where(IsState).Where(s => !childRoots.Contains(FpbReader.RootId(s, byId))).ToList();
+                .Where(s => !childRoots.Contains(FpbReader.RootId(s, byId))).ToList();
             if (missing.Count > 0)
                 yield return new FpbFinding("F5", o, v,
                     $"The decomposition of {Label(o)} lacks {string.Join(", ", missing.Select(Label))}.", missing);

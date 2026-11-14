@@ -38,6 +38,18 @@ public sealed class FpbCheckDecompositionTests
         Assert.Single(f.Involved);
     }
 
+    [Fact]
+    public void A_flow_to_a_non_state_from_a_decomposed_operator_is_F5_as_in_FPB_js()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        var parent = ById(root, "p-1");
+        var op2 = FpbTestDocuments.Obj("operator", "p-1-o2", "Op2", 400, 200, 150, 80);
+        parent.Add(op2);
+        FpbTestDocuments.Flow(parent, "p-1-f9", ById(root, "p-1-o1"), op2);
+        var f = Assert.Single(Findings(root, "F5"));
+        Assert.Contains("Op2", f.Message);
+    }
+
     [Theory]
     [InlineData(true, "alternative", "parallel")]
     [InlineData(true, "parallel", "alternative")]
