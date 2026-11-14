@@ -80,7 +80,7 @@ public sealed record AttributeSpec(
     string? Type = null,
     string? DataType = null);
 
-public sealed record InterfaceSpec(string Name, string? Class);
+public sealed record InterfaceSpec(string Name, string? Class, IReadOnlyList<AttributeSpec>? Attributes = null);
 
 /// <summary>A link between two interfaces, each named <c>Hierarchy/Element/Interface</c>.</summary>
 public sealed record LinkSpec(string Name, string From, string To);
@@ -213,6 +213,7 @@ public static class WriteSpec
                 if (string.IsNullOrWhiteSpace(@interface.Name))
                     faults.Add($"An interface of '{path}' is without a name.");
                 NoSlash(@interface.Name, $"The interface of '{path}' called", faults);
+                Names(@interface.Attributes, $"{path}/{@interface.Name}", faults);
             }
             Walk(child.Children, path, elements, mirrors, references, faults);
         }

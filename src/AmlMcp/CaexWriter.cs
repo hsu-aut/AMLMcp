@@ -125,6 +125,8 @@ public static class CaexWriter
                 new XAttribute("ID", SpecIds.IdFor(SpecIds.KeyOf($"{path}/{@interface.Name}", "interface"))));
             if (!string.IsNullOrWhiteSpace(@interface.Class))
                 rendered.Add(new XAttribute("RefBaseClassPath", @interface.Class!));
+            foreach (var attribute in @interface.Attributes ?? Array.Empty<AttributeSpec>())
+                rendered.Add(Attribute(attribute, pending, referenceType));
             element.Add(rendered);
         }
 
@@ -229,6 +231,8 @@ public static class CaexWriter
             var rendered = new XElement(C + "ExternalInterface", new XAttribute("Name", @interface.Name));
             if (!string.IsNullOrWhiteSpace(@interface.Class))
                 rendered.Add(new XAttribute("RefBaseClassPath", @interface.Class!));
+            foreach (var attribute in @interface.Attributes ?? Array.Empty<AttributeSpec>())
+                rendered.Add(Attribute(attribute));
             cls.Add(rendered);
         }
         return cls;
