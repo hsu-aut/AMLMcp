@@ -23,7 +23,8 @@ public static class FpbCheck
                     .Concat(EndRules(v))
                     .Concat(BranchRules(v))
                     .Concat(NameRules(v))
-                    .Concat(ConnectionRules(v)))
+                    .Concat(ConnectionRules(v))
+                    .Concat(GeometryRules(v)))
             .Concat(UniqueIdRules(views))
             .Select(Info)
             .OrderBy(f => f.Severity switch { "error" => 0, "warning" => 1, _ => 2 })
@@ -161,6 +162,64 @@ public static class FpbCheck
         foreach (var e in Elements(v))
             if (!v.Flows.Concat(v.Usages).Any(c => Same(c.Source, e) || Same(c.Target, e)))
                 yield return new FpbFinding("G4", e, v, $"{Label(e)} is not connected.");
+    }
+
+    private const double Tolerance = 1;
+    private const double BorderReach = 30;
+
+    private static FpbBounds? Placed(FpbObject o) =>
+        o.Bounds is { Width: > 0, Height: > 0 } b ? b : null;
+
+    /// <summary>B1, B2, B3, B6. An object without geometry, or a process without a system limit that has geometry, is skipped.</summary>
+    internal static IEnumerable<FpbFinding> GeometryRules(FpbProcessView v)
+    {
+        if (v.SystemLimits.Count == 0 || Placed(v.SystemLimits[0]) is not { } limit) yield break;
+
+        foreach (var s in v.States)
+        {
+            if (Placed(s) is not { } b) continue;
+            var (cx, cy) = (b.X + b.Width / 2, b.Y + b.Height / 2);
+            var inside = cx >= limit.X - b.Width / 2 - Tolerance && cx <= limit.X + limit.Width + b.Width / 2 + Tolerance
+                      && cy >= limit.Y - b.Height / 2 - Tolerance && cy <= limit.Y + limit.Height + b.Height / 2 + Tolerance;
+            if (!inside) yield return new FpbFinding("B1", s, v, $"State {Label(s)} lies outside the system limit.");
+        }
+
+        foreach (var o in v.Operators)
+        {
+            if (Placed(o) is not { } b) continue;
+            var contained = b.X >= limit.X - Tolerance && b.Y >= limit.Y - Tolerance
+                         && b.X + b.Width <= limit.X + limit.Width + Tolerance
+                         && b.Y + b.Height <= limit.Y + limit.Height + Tolerance;
+            if (!contained) yield return new FpbFinding("B2", o, v, $"Process operator {Label(o)} is not inside the system limit.");
+        }
+
+        foreach (var r in v.Resources)
+        {
+            if (Placed(r) is not { } b) continue;
+            var overlaps = limit.X < b.X + b.Width && b.X < limit.X + limit.Width
+                        && limit.Y < b.Y + b.Height && b.Y < limit.Y + limit.Height;
+            if (overlaps) yield return new FpbFinding("B3", r, v, $"Technical resource {Label(r)} overlaps the system limit.");
+        }
+
+        if (v.Parent is null || v.ParentOperator is null) yield break;
+        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
+        for (var w = (FpbProcessView?)v; w is not null; w = w.Parent)
+            foreach (var e in Elements(w)) byId.TryAdd(e.Id, e);
+
+        var boundary = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in v.Parent.Flows)
+        {
+            if (Same(c.Target, v.ParentOperator) && IsState(c.Source)) boundary.Add(FpbReader.RootId(c.Source, byId));
+            if (Same(c.Source, v.ParentOperator) && IsState(c.Target)) boundary.Add(FpbReader.RootId(c.Target, byId));
+        }
+        foreach (var s in v.States)
+        {
+            if (Placed(s) is not { } b || !boundary.Contains(FpbReader.RootId(s, byId))) continue;
+            var cy = b.Y + b.Height / 2;
+            var onBorder = Math.Abs(cy - limit.Y) <= BorderReach || Math.Abs(cy - (limit.Y + limit.Height)) <= BorderReach;
+            if (!onBorder)
+                yield return new FpbFinding("B6", s, v, $"Boundary state {Label(s)} is not on the upper or lower border of the system limit.");
+        }
     }
 
     /// <summary>

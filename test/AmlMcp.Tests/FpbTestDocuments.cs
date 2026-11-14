@@ -88,8 +88,8 @@ internal static class FpbTestDocuments
 
         var child = Obj("process", "c-1", "Child", 0, 0, 800, 600, Attribute("refObj", "p-1-o1"));
         var climit = Obj("systemLimit", "c-1-l", "Child limit", 20, 20, 700, 500);
-        var cblank = Obj("product", "c-1-s1", "Blank", 100, 40, 120, 60, Attribute("refObj", "p-1-s1"));
-        var cdrilled = Obj("product", "c-1-s2", "Drilled", 100, 400, 120, 60, Attribute("refObj", "p-1-s2"));
+        var cblank = Obj("product", "c-1-s1", "Blank", 100, -10, 120, 60, Attribute("refObj", "p-1-s1"));
+        var cdrilled = Obj("product", "c-1-s2", "Drilled", 100, 490, 120, 60, Attribute("refObj", "p-1-s2"));
         var inner = Obj("operator", "c-1-o1", "Inner", 100, 200, 150, 80);
         child.Add(climit, cblank, cdrilled, inner);
         Flow(child, "c-1-f1", cblank, inner);
