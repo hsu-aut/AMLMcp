@@ -27,6 +27,20 @@ public static class FpbSpec
     public static readonly string[] FlowKinds = { "normal", "parallel", "alternative" };
 
     /// <summary>
+    /// The name of the system limit: the one asked for, else the process name. The process name is
+    /// taken when a state, operator or resource already has it (a process called like its only
+    /// operator), and the system limit then says what it is.
+    /// </summary>
+    public static string SystemLimitName(FpbProcessSpec spec)
+    {
+        if (!string.IsNullOrWhiteSpace(spec.SystemLimit)) return spec.SystemLimit!;
+        var taken = (spec.States ?? Array.Empty<FpbStateSpec>()).Select(s => s.Name)
+            .Concat((spec.Operators ?? Array.Empty<FpbOperatorSpec>()).Select(o => o.Name))
+            .Concat((spec.Resources ?? Array.Empty<FpbResourceSpec>()).Select(r => r.Name));
+        return taken.Contains(spec.Name, StringComparer.OrdinalIgnoreCase) ? $"{spec.Name} system limit" : spec.Name;
+    }
+
+    /// <summary>
     /// What is wrong with a description, as far as the description alone can tell. Every fault
     /// names where it sits, so that one answer is enough to fix them all.
     /// </summary>
