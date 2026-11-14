@@ -199,3 +199,30 @@ public sealed record GuidelineInfo(
     int Recommendations,
     IReadOnlyList<GuidelineFindingInfo> Findings,
     string Source);
+
+/// <summary>One finding of a process check against the VDI 3682 rule catalogue.</summary>
+public sealed record FpbFindingInfo(
+    string Rule,
+    string Severity,
+    string Title,
+    string Where,
+    string Message,
+    IReadOnlyList<string> Involved,
+    string? Limits);
+
+/// <summary>
+/// What a document makes of the VDI 3682 rules. As with the library conventions, the counts matter
+/// as much as the findings: the rules not checked are counted, not left out.
+/// </summary>
+public sealed record FpbCheckInfo(
+    string Document,
+    bool Ok,
+    int Processes,
+    int RulesChecked,
+    int RulesNotCheckable,
+    int RulesDecidableUnchecked,
+    int Errors,
+    int Warnings,
+    int Infos,
+    IReadOnlyList<FpbFindingInfo> Findings,
+    string Source);

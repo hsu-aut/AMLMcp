@@ -66,6 +66,7 @@
     <None Include="packs\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- Also inside the assembly: a single-file publish leaves loose files behind, and the AML Editor plugin ships one. -->
     <EmbeddedResource Include="packs\vdi3682\pack.json" LogicalName="AmlMcp.Pack.vdi3682.json" />
+    <EmbeddedResource Include="packs\vdi3682\rules.json" LogicalName="AmlMcp.Rules.vdi3682.json" />
   </ItemGroup>
 
   <ItemGroup>
