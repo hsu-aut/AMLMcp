@@ -1,0 +1,108 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace AmlMcp.Tests;
+
+public sealed class FpbCheckDecompositionTests
+{
+    private static readonly XNamespace C = AmlModel.C;
+    private static FpbPack Pack => FpbPack.Default();
+
+    private static FpbFindingInfo[] Findings(XElement root, params string[] rules) =>
+        FpbCheck.Run(FpbTestDocuments.Model(root), Pack).Findings.Where(f => rules.Contains(f.Rule)).ToArray();
+
+    private static XElement ById(XElement root, string id) =>
+        root.Descendants(C + "InternalElement").First(e => (string?)e.Attribute("ID") == id);
+
+    private static XElement Attr(XElement e, string name) =>
+        e.Elements(C + "Attribute").First(a => (string?)a.Attribute("Name") == name);
+
+    [Fact]
+    public void A_consistent_decomposition_has_no_F_finding()
+    {
+        Assert.Empty(Findings(FpbTestDocuments.Decomposed(), "F5", "F8", "F9"));
+        Assert.Empty(FpbCheck.Run(FpbTestDocuments.Model(FpbTestDocuments.Decomposed()), Pack).Findings
+            .Where(f => f.Severity != "info" && f.Rule is not ("D8" or "D1")));
+    }
+
+    [Fact]
+    public void A_parent_state_missing_in_the_child_is_F5()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        var copy = ById(root, "c-1-s2");
+        foreach (var l in root.Descendants(C + "InternalLink").Where(l =>
+                     ((string?)l.Attribute("RefPartnerSideA"))!.StartsWith("c-1-f2") || ((string?)l.Attribute("RefPartnerSideB"))!.StartsWith("c-1-f2")).ToList()) l.Remove();
+        copy.Remove();
+        var f = Assert.Single(Findings(root, "F5"));
+        Assert.Contains("Drilled", f.Message);
+        Assert.Single(f.Involved);
+    }
+
+    [Theory]
+    [InlineData(true, "alternative", "parallel")]
+    [InlineData(true, "parallel", "alternative")]
+    public void Alternative_outputs_decomposed_into_parallel_flows_is_F8(bool outputs, string parent, string child)
+    {
+        var f = Assert.Single(Findings(FpbTestDocuments.DecomposedBranching(outputs, parent, child), "F8"));
+        Assert.Contains("outputs", f.Message);
+    }
+
+    [Fact]
+    public void Alternative_inputs_decomposed_into_parallel_flows_is_F8()
+    {
+        var f = Assert.Single(Findings(FpbTestDocuments.DecomposedBranching(false, "alternative", "parallel"), "F8"));
+        Assert.Contains("inputs", f.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_same_branch_kind_is_not_F8(bool outputs) =>
+        Assert.Empty(Findings(FpbTestDocuments.DecomposedBranching(outputs, "alternative", "alternative"), "F5", "F8"));
+
+    [Fact]
+    public void A_single_flow_says_nothing_for_F8() =>
+        Assert.Empty(Findings(FpbTestDocuments.Decomposed(), "F8"));
+
+    [Fact]
+    public void Copies_that_differ_in_name_are_F9_once()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(Attr(ById(root, "c-1-s1"), "Identification"), "shortName").Element(C + "Value")!.Value = "Renamed";
+        var f = Assert.Single(Findings(root, "F9"));
+        Assert.Equal(2, f.Involved.Count);
+    }
+
+    [Fact]
+    public void Copies_that_differ_in_characteristics_are_F9()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        ById(root, "p-1-s1").Add(FpbTestDocuments.Attribute("Characteristics", null, FpbTestDocuments.Attribute("Weight", "5")));
+        ById(root, "c-1-s1").Add(FpbTestDocuments.Attribute("Characteristics", null, FpbTestDocuments.Attribute("Weight", "6")));
+        Assert.Single(Findings(root, "F9"));
+    }
+
+    [Fact]
+    public void Copies_that_agree_are_not_F9() =>
+        Assert.Empty(Findings(FpbTestDocuments.Decomposed(), "F9"));
+
+    [Fact]
+    public void An_operator_whose_refProcess_names_nothing_has_no_decomposition()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(ById(root, "p-1-o1"), "refProcess").Element(C + "Value")!.Value = "nowhere";
+        Attr(ById(root, "c-1"), "refObj").Remove();
+        ById(root, "c-1-s1").Remove(); // would be F5 if a decomposition were found
+        Assert.Empty(Findings(root, "F5", "F8"));
+    }
+
+    [Fact]
+    public void A_decomposition_pointing_at_an_ancestor_gives_no_endless_walk()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        ById(root, "c-1-o1").Add(FpbTestDocuments.Attribute("refProcess", "p-1"));
+        ById(root, "p-1").Add(FpbTestDocuments.Attribute("refObj", "c-1-o1"));
+        var ex = Record.Exception(() => Findings(root, "F5", "F8", "F9"));
+        Assert.Null(ex);
+    }
+}

@@ -97,4 +97,41 @@ internal static class FpbTestDocuments
 
         return Root(parent, child);
     }
+
+    /// <summary>
+    /// Like <see cref="Decomposed"/>, but the operator Drill has two outputs (or two inputs) of
+    /// <paramref name="parentKind"/>, and the child process carries flows of <paramref name="childKind"/>
+    /// to (from) the copies of the same states.
+    /// </summary>
+    internal static XElement DecomposedBranching(bool outputs, string parentKind, string childKind)
+    {
+        var parent = Obj("process", "p-1", "Parent", 0, 0, 800, 600);
+        var limit = Obj("systemLimit", "p-1-l", "Parent limit", 20, 20, 700, 500);
+        var drill = Obj("operator", "p-1-o1", "Drill", 100, 200, 150, 80, Attribute("refProcess", "c-1"));
+        var child = Obj("process", "c-1", "Child", 0, 0, 800, 600, Attribute("refObj", "p-1-o1"));
+        var climit = Obj("systemLimit", "c-1-l", "Child limit", 20, 20, 700, 500);
+        var inner = Obj("operator", "c-1-o1", "Inner", 100, 200, 150, 80);
+        parent.Add(limit, drill); child.Add(climit, inner);
+
+        // the single state on the other side, then the two on the branching side
+        var single = Obj("product", "p-1-s1", outputs ? "Blank" : "Drilled", 100, outputs ? 40 : 400, 120, 60);
+        var csingle = Obj("product", "c-1-s1", outputs ? "Blank" : "Drilled", 100, outputs ? -10 : 490, 120, 60, Attribute("refObj", "p-1-s1"));
+        parent.Add(single); child.Add(csingle);
+        if (outputs) { Flow(parent, "p-1-f1", single, drill); Flow(child, "c-1-f1", csingle, inner); }
+        else { Flow(parent, "p-1-f1", drill, single); Flow(child, "c-1-f1", inner, csingle); }
+
+        var names = new[] { "A", "B" };
+        for (var n = 0; n < 2; n++)
+        {
+            var y = outputs ? 400 : 40;
+            var cy = outputs ? 490 : -10;
+            var id = "p-1-b" + n; var cid = "c-1-b" + n;
+            var s = Obj("product", id, names[n], 100 + 200 * n, y, 120, 60);
+            var cs = Obj("product", cid, names[n], 100 + 200 * n, cy, 120, 60, Attribute("refObj", id));
+            parent.Add(s); child.Add(cs);
+            if (outputs) { Flow(parent, "p-1-g" + n, drill, s, parentKind); Flow(child, "c-1-g" + n, inner, cs, childKind); }
+            else { Flow(parent, "p-1-g" + n, s, drill, parentKind); Flow(child, "c-1-g" + n, cs, inner, childKind); }
+        }
+        return Root(parent, child);
+    }
 }

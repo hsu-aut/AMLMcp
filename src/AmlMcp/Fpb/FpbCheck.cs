@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace AmlMcp;
 
 /// <summary>
@@ -24,8 +26,10 @@ public static class FpbCheck
                     .Concat(BranchRules(v))
                     .Concat(NameRules(v))
                     .Concat(ConnectionRules(v))
-                    .Concat(GeometryRules(v)))
+                    .Concat(GeometryRules(v))
+                    .Concat(DecompositionRules(v)))
             .Concat(UniqueIdRules(views))
+            .Concat(CopyRules(views))
             .Select(Info)
             .OrderBy(f => f.Severity switch { "error" => 0, "warning" => 1, _ => 2 })
             .ThenBy(f => f.Rule, StringComparer.Ordinal)
@@ -244,6 +248,108 @@ public static class FpbCheck
             yield return new FpbFinding("D1", members[0].Element, members[0].View,
                 $"Several elements share the unique ID \"{group.Key}\": {string.Join(", ", members.Select(m => Label(m.Element)))}.",
                 members.Skip(1).Select(m => m.Element).ToList());
+        }
+    }
+
+    /// <summary>The ids of this process, its ancestors and its children, so <see cref="FpbReader.RootId"/> can follow a refObj chain upwards.</summary>
+    private static Dictionary<string, FpbObject> Lookup(FpbProcessView v)
+    {
+        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<FpbProcessView>();
+        for (var w = v; w is not null && seen.Add(w); w = w.Parent)
+            foreach (var e in Elements(w)) byId.TryAdd(e.Id, e);
+        foreach (var child in v.ChildOf.Values)
+            foreach (var e in Elements(child)) byId.TryAdd(e.Id, e);
+        return byId;
+    }
+
+    /// <summary>"alternative" or "parallel" when two or more flows are all of that kind, else null.</summary>
+    private static string? BranchKind(IReadOnlyList<FpbConnection> flows)
+    {
+        if (flows.Count < 2) return null;
+        if (flows.All(f => f.Kind == "alternative")) return "alternative";
+        if (flows.All(f => f.Kind == "parallel")) return "parallel";
+        return null;
+    }
+
+    /// <summary>F5, F8: an operator against the child process that decomposes it.</summary>
+    internal static IEnumerable<FpbFinding> DecompositionRules(FpbProcessView v)
+    {
+        var byId = Lookup(v);
+        foreach (var o in v.Operators)
+        {
+            if (!v.ChildOf.TryGetValue(o.Id, out var child) || child == v) continue;
+
+            var incoming = v.Flows.Where(c => Same(c.Target, o)).ToList();
+            var outgoing = v.Flows.Where(c => Same(c.Source, o)).ToList();
+            var childRoots = child.States.Select(s => FpbReader.RootId(s, byId)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var missing = incoming.Select(c => c.Source).Concat(outgoing.Select(c => c.Target))
+                .Where(IsState).Where(s => !childRoots.Contains(FpbReader.RootId(s, byId))).ToList();
+            if (missing.Count > 0)
+                yield return new FpbFinding("F5", o, v,
+                    $"The decomposition of {Label(o)} lacks {string.Join(", ", missing.Select(Label))}.", missing);
+
+            foreach (var (flows, outputs) in new[] { (outgoing, true), (incoming, false) })
+            {
+                var parentKind = BranchKind(flows);
+                if (parentKind is null) continue;
+                var roots = flows.Select(c => FpbReader.RootId(outputs ? c.Target : c.Source, byId))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var copies = child.States.Where(st => roots.Contains(FpbReader.RootId(st, byId))).ToList();
+                var childFlows = child.Flows.Where(c => copies.Any(st => Same(st, outputs ? c.Target : c.Source))).ToList();
+                var childKind = BranchKind(childFlows);
+                if (childKind is not null && childKind != parentKind)
+                    yield return new FpbFinding("F8", o, v, outputs
+                        ? $"The outputs of {Label(o)} are {parentKind}, but its decomposition produces them {childKind}."
+                        : $"The inputs of {Label(o)} are {parentKind}, but its decomposition uses them {childKind}.");
+            }
+        }
+    }
+
+    private static string Canonical(XElement? a)
+    {
+        if (a is null) return "";
+        var value = AmlModel.ValueOf(a)?.Trim() ?? "";
+        var members = a.Elements(AmlModel.C + "Attribute")
+            .Select(m => ((string?)m.Attribute("Name") ?? "") + "=" + Canonical(m));
+        return value + "{" + string.Join(";", members) + "}";
+    }
+
+    private static string[] Aspects(FpbObject s) =>
+    [
+        s.Name.Trim(), s.ShortName?.Trim() ?? "", s.LongName?.Trim() ?? "", s.Version?.Trim() ?? "", s.Revision?.Trim() ?? "",
+        Canonical(s.Element.Elements(AmlModel.C + "Attribute")
+            .FirstOrDefault(a => string.Equals((string?)a.Attribute("Name"), "Characteristics", StringComparison.OrdinalIgnoreCase)))
+    ];
+
+    private static readonly string[] AspectNames = ["name", "short name", "long name", "version", "revision", "characteristics"];
+
+    /// <summary>F9: the copies of one state on several layers must agree.</summary>
+    internal static IEnumerable<FpbFinding> CopyRules(IReadOnlyList<FpbProcessView> views)
+    {
+        var byId = new Dictionary<string, FpbObject>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in views) foreach (var e in Elements(v)) byId.TryAdd(e.Id, e);
+
+        var groups = new Dictionary<string, List<(FpbObject State, FpbProcessView View)>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in views)
+            foreach (var s in v.States)
+            {
+                var root = FpbReader.RootId(s, byId);
+                if (!groups.TryGetValue(root, out var list)) groups[root] = list = [];
+                list.Add((s, v));
+            }
+
+        foreach (var copies in groups.Values.Where(g => g.Count >= 2))
+        {
+            var first = copies[0];
+            var firstAspects = Aspects(first.State);
+            var differs = Enumerable.Range(0, AspectNames.Length)
+                .Where(i => copies.Any(c => Aspects(c.State)[i] != firstAspects[i])).Select(i => AspectNames[i]).ToList();
+            if (differs.Count == 0) continue;
+            yield return new FpbFinding("F9", first.State, first.View,
+                $"The copies of {Label(first.State)} on the layers differ in {string.Join(", ", differs)}.",
+                copies.Select(c => c.State).ToList());
         }
     }
 }
