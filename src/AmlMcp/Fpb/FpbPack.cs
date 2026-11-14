@@ -1,0 +1,103 @@
+using System.Text.Json;
+
+namespace AmlMcp;
+
+/// <summary>The interface classes that carry one kind of flow, out of its source and into its target.</summary>
+public sealed record FpbFlowKind(string Out, string In);
+
+/// <summary>
+/// The vocabulary of a process description standard: which class plays which part. It is read
+/// from a pack file so that no class name of the standard has to appear in the engine, and a
+/// new library version is a new pack, not a new server. The parts are English words of this
+/// server; the classes behind them are whatever the library calls them.
+/// </summary>
+public sealed class FpbPack
+{
+    private readonly Dictionary<string, (string Class, string Role)> _parts;
+    private readonly Dictionary<string, FpbFlowKind> _flows;
+    private readonly Dictionary<string, string> _attributeTypes;
+
+    private FpbPack(string libraryFile, string libraryAlias, IReadOnlyList<(string, string)> dependencies,
+                    Dictionary<string, (string, string)> parts, Dictionary<string, FpbFlowKind> flows,
+                    Dictionary<string, string> attributeTypes)
+    {
+        LibraryFileName = libraryFile;
+        LibraryAlias = libraryAlias;
+        Dependencies = dependencies;
+        _parts = parts;
+        _flows = flows;
+        _attributeTypes = attributeTypes;
+    }
+
+    public string LibraryFileName { get; }
+
+    /// <summary>The alias the written document gives the library; it stands in front of every class path.</summary>
+    public string LibraryAlias { get; }
+
+    public IReadOnlyList<(string Alias, string FileName)> Dependencies { get; }
+
+    public static FpbPack Load(string packFile)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(packFile));
+        var root = document.RootElement;
+        var library = root.GetProperty("library");
+
+        var dependencies = root.GetProperty("dependencies").EnumerateArray()
+            .Select(d => (d.GetProperty("alias").GetString()!, d.GetProperty("file").GetString()!))
+            .ToList();
+        var parts = root.GetProperty("parts").EnumerateObject()
+            .ToDictionary(p => p.Name, p => (p.Value.GetProperty("class").GetString()!, p.Value.GetProperty("role").GetString()!),
+                          StringComparer.Ordinal);
+        var flows = root.GetProperty("flows").EnumerateObject()
+            .ToDictionary(p => p.Name, p => new FpbFlowKind(p.Value.GetProperty("out").GetString()!, p.Value.GetProperty("in").GetString()!),
+                          StringComparer.Ordinal);
+        var types = root.GetProperty("attributeTypes").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+
+        return new FpbPack(library.GetProperty("file").GetString()!, library.GetProperty("alias").GetString()!,
+                           dependencies, parts, flows, types);
+    }
+
+    public string ClassOf(string part) => Part(part).Class;
+
+    public string RoleOf(string part) => Part(part).Role;
+
+    public FpbFlowKind Flow(string kind) =>
+        _flows.TryGetValue(kind, out var flow) ? flow
+            : throw new ArgumentException($"The pack has no flow kind '{kind}'. It knows {string.Join(", ", _flows.Keys)}.");
+
+    public string AttributeTypeOf(string name) =>
+        _attributeTypes.TryGetValue(name, out var path) ? path
+            : throw new ArgumentException($"The pack has no attribute type '{name}'. It knows {string.Join(", ", _attributeTypes.Keys)}.");
+
+    /// <summary>
+    /// Every path the pack names that the library does not have. Exact, never tolerant: the
+    /// reader resolves a path to a class of the same plain name in another library, which is
+    /// what a typo in a pack must not get away with.
+    /// </summary>
+    public IReadOnlyList<string> Verify(AmlModel library)
+    {
+        var missing = new List<string>();
+        void Check(string what, string path)
+        {
+            if (!library.Classes.ContainsKey(path)) missing.Add($"{what}: '{path}'");
+        }
+
+        foreach (var (part, (cls, role)) in _parts)
+        {
+            Check($"class of {part}", cls);
+            Check($"role of {part}", role);
+        }
+        foreach (var (kind, flow) in _flows)
+        {
+            Check($"flow {kind} out", flow.Out);
+            Check($"flow {kind} in", flow.In);
+        }
+        foreach (var (name, path) in _attributeTypes) Check($"attribute type {name}", path);
+        return missing;
+    }
+
+    private (string Class, string Role) Part(string part) =>
+        _parts.TryGetValue(part, out var found) ? found
+            : throw new ArgumentException($"The pack has no part '{part}'. It knows {string.Join(", ", _parts.Keys)}.");
+}

@@ -1,0 +1,34 @@
+{
+  "name": "vdi3682",
+  "library": {
+    "file": "VDI_FPD_DomainLibrary_v0.7.aml",
+    "alias": "VDI_FPD"
+  },
+  "dependencies": [
+    { "alias": "AutomationMLBaseLibrariesAMLEd22_11_0", "file": "AutomationML_Base_Libraries_AMLEd2_2.11.0.aml" },
+    { "alias": "ObjectReferences", "file": "AutomationML_ObjectReferences_AttributeTypeLib_AMLEd2_1.1.1-beta.aml" },
+    { "alias": "OMG_DD", "file": "OMG_DD_AttributeTypeLib_v0.1.aml" }
+  ],
+  "parts": {
+    "process":     { "class": "VDI_FPD_SystemUnitClassLib/FPD_Process",           "role": "VDI_FPD_RoleClassLib/FPD_Process" },
+    "systemLimit": { "class": "VDI_FPD_SystemUnitClassLib/FPD_SystemLimit",       "role": "VDI_FPD_RoleClassLib/FPD_SystemLimit" },
+    "operator":    { "class": "VDI_FPD_SystemUnitClassLib/FPD_ProcessOperator",   "role": "VDI_FPD_RoleClassLib/FPD_ProcessOperator" },
+    "product":     { "class": "VDI_FPD_SystemUnitClassLib/FPD_Product",           "role": "VDI_FPD_RoleClassLib/FPD_Product" },
+    "energy":      { "class": "VDI_FPD_SystemUnitClassLib/FPD_Energy",            "role": "VDI_FPD_RoleClassLib/FPD_Energy" },
+    "information": { "class": "VDI_FPD_SystemUnitClassLib/FPD_Information",       "role": "VDI_FPD_RoleClassLib/FPD_Information" },
+    "resource":    { "class": "VDI_FPD_SystemUnitClassLib/FPD_TechnicalResource", "role": "VDI_FPD_RoleClassLib/FPD_TechnicalResource" }
+  },
+  "flows": {
+    "normal":      { "out": "VDI_FPD_InterfaceClassLib/FPD_FlowOut",            "in": "VDI_FPD_InterfaceClassLib/FPD_FlowIn" },
+    "parallel":    { "out": "VDI_FPD_InterfaceClassLib/FPD_ParallelFlowOut",    "in": "VDI_FPD_InterfaceClassLib/FPD_ParallelFlowIn" },
+    "alternative": { "out": "VDI_FPD_InterfaceClassLib/FPD_AlternativeFlowOut", "in": "VDI_FPD_InterfaceClassLib/FPD_AlternativeFlowIn" },
+    "usage":       { "out": "VDI_FPD_InterfaceClassLib/FPD_Usage",              "in": "VDI_FPD_InterfaceClassLib/FPD_Usage" }
+  },
+  "attributeTypes": {
+    "identification": "VDI_FPD_AttributeTypeLib/FPD_Identification",
+    "characteristic": "VDI_FPD_AttributeTypeLib/FPD_Characteristic",
+    "viewInformation": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds",
+    "position": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point",
+    "portCoordinate": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point"
+  }
+}
