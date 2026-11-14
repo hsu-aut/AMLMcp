@@ -21,7 +21,7 @@ The panel carries the server, so nothing else has to be installed.
 
 The assistant then works through fifteen tools: an overview of the document, the containment tree, a
 search, an element card with every link and reference, neighbours, the path between two elements,
-class cards, the class list, a reference check, and a check against the AutomationML association's
+class cards, the class list, a reference check, a check against the AutomationML association's
 conventions for modelling libraries, and a check of a VDI 3682 process against the rules of the standard. Every answer names element IDs and paths.
 
 One of them goes the other way: **the assistant can select an element in your tree**. Ask which station
@@ -29,10 +29,12 @@ performs a step, and instead of leaving you to search an ID, it expands the hier
 the element in the editor. The panel answers every such request, so the assistant can tell you when
 the editor is closed or shows another document instead of claiming it pointed at something.
 
-The last two write. **The assistant can create a new document**: describe a plant or a process and
-it builds the CAEX, derives the IDs, and refuses anything that would not resolve. And it **can
-change an existing one**: a list of operations, applied all or none, where everything the
-operations did not touch stays exactly as it was. Both are off until you allow them, see below.
+The last three write. **The assistant can create a new document**: describe a plant or a process and
+it builds the CAEX, derives the IDs, and refuses anything that would not resolve. It **can write a
+VDI 3682 process** from the states, operators and resources you name, laid out so that FPB.js opens
+it. And it **can change an existing document**: a list of operations, applied all or none, where
+everything the operations did not touch stays exactly as it was. All three are off until you allow
+them, see below.
 
 ## What it reads
 

@@ -62,7 +62,7 @@ public static class FpbCheck
         var rules = result.Findings.Where(f => f.Severity is "error" or "warning")
             .Select(f => f.Rule).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
         return $"The process has {result.Errors} error(s) and {result.Warnings} warning(s) against the VDI 3682 rule catalogue " +
-               $"({string.Join(", ", rules)}). It was written all the same; check_fpb lists them.";
+               $"({string.Join(", ", rules)}). It does not stop the write; check_fpb lists them.";
     }
 
     private static FpbFindingInfo Info(FpbFinding f)
