@@ -274,6 +274,86 @@ public sealed class FpbReaderTests
         Assert.Equal("s", FpbReader.RootId(self, new Dictionary<string, FpbObject> { ["s"] = self }));
     }
 
+    // ---------------------------------------------------------------- validity limits (E5)
+
+    private static XElement A(string name, string? value, params XElement[] members) => FpbTestDocuments.Attribute(name, value, members);
+
+    /// <summary>A process with one state that carries the given attributes, read back as that state.</summary>
+    private static FpbObject StateWith(params XElement[] attributes)
+    {
+        var p = FpbTestDocuments.Obj("process", "p", "Proc", 0, 0, 800, 600);
+        var s = FpbTestDocuments.Obj("product", "p-s", "S", 100, 40, 120, 60);
+        s.Add(attributes);
+        p.Add(FpbTestDocuments.Obj("systemLimit", "p-l", "Limit", 20, 20, 700, 500), s);
+        return Read(FpbTestDocuments.Root(p)).Single().States.Single();
+    }
+
+    [Fact]
+    public void The_validity_limits_of_a_characteristic_are_read_as_the_texts_the_document_holds()
+    {
+        var s = StateWith(A("Characteristics", null,
+            A("Characteristic_1", null,
+                A("Category", null, A("shortName", "Temp"), A("longName", "Temperature")),
+                A("DescriptiveElement", null, A("validityLimits", null,
+                    A("validityLimit_1", null, A("limitType", "acceptance region"), A("from", " 2,5 "), A("to", "1")),
+                    A("validityLimit_2", null, A("from", "x"), A("to", null)))))));
+
+        Assert.Equal(
+            new[]
+            {
+                new FpbValidityLimit(0, "Temp", "Temperature", "acceptance region", " 2,5 ", "1"),
+                new FpbValidityLimit(0, "Temp", "Temperature", "", "x", ""),
+            },
+            s.ValidityLimits);
+    }
+
+    [Fact]
+    public void Only_what_FPB_js_reads_counts_as_a_validity_limit()
+    {
+        // CaexToFpbJson.js reads the first attribute of an exact name (case counts), takes as a
+        // characteristic or a limit every attribute whose name starts with the prefix, and reads a
+        // text from Value alone.
+        (string?, string?, string?) reversed = (null, "10", "5");
+        var s = StateWith(
+            A("Characteristics", null,
+                A("Characteristic_1", null, A("Category", null, A("longName", "Without descriptive element"))),
+                FpbTestDocuments.Characteristic("Merkmal_2", "No prefix", reversed),
+                FpbTestDocuments.Characteristic("characteristic_3", "Other case", reversed),
+                new XElement(C + "Attribute", FpbTestDocuments.Characteristic("unnamed", "No name", reversed).Elements()),
+                A("Characteristic", null,
+                    A("descriptiveElement", null, A("validityLimits", null, A("validityLimit", null, A("from", "10"), A("to", "5")))),
+                    A("DescriptiveElement", null,
+                        A("validityLimits", null,
+                            A("limit_1", null, A("from", "10"), A("to", "5")),
+                            A("validityLimit_2", null, A("From", "10"), A("To", "5")),
+                            A("validityLimit_3", null, A("from", null, new XElement(C + "DefaultValue", "10")), A("to", "5")),
+                            A("validityLimit_4", null, A("from", "1"), A("from", "10"), A("to", "5"))),
+                        A("validityLimits", null, A("validityLimit_9", null, A("from", "10"), A("to", "5")))))),
+            A("Characteristics", null, FpbTestDocuments.Characteristic("Characteristic_1", "Second container", reversed)),
+            A("characteristics", null, FpbTestDocuments.Characteristic("Characteristic_1", "Other case", reversed)));
+
+        // the characteristic without a descriptive element still takes position 0; Merkmal_2,
+        // characteristic_3 and the one without a name take none
+        Assert.Equal(
+            new[]
+            {
+                new FpbValidityLimit(1, "", "", "", "", ""),
+                new FpbValidityLimit(1, "", "", "", "", "5"),
+                new FpbValidityLimit(1, "", "", "", "1", "5"),
+            },
+            s.ValidityLimits);
+    }
+
+    [Fact]
+    public void An_object_without_characteristics_has_no_validity_limits()
+    {
+        Assert.Empty(StateWith().ValidityLimits);
+        Assert.Empty(StateWith(A("Characteristics", "text only")).ValidityLimits);
+        Assert.Empty(StateWith(A("Characteristics", null, A("Characteristic_1", null))).ValidityLimits);
+        Assert.Empty(StateWith(A("Characteristics", null, A("Characteristic_1", null, A("DescriptiveElement", null)))).ValidityLimits);
+        Assert.All(ReadSound().States, st => Assert.Empty(st.ValidityLimits));
+    }
+
     [Fact]
     public void PartOf_and_FlowOf_map_pack_classes()
     {

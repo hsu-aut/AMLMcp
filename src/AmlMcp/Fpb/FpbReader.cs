@@ -5,11 +5,23 @@ namespace AmlMcp;
 
 public sealed record FpbBounds(double X, double Y, double Width, double Height);
 
+/// <summary>
+/// One validity limit of a characteristic, as FPB.js's AML importer hands it to its model checker:
+/// the texts as the document holds them, "" for one that is missing. <paramref name="Characteristic"/>
+/// is the position of the characteristic among those the importer reads, from 0; the short and long
+/// name are those of its category.
+/// </summary>
+public sealed record FpbValidityLimit(int Characteristic, string ShortName, string LongName, string LimitType, string From, string To);
+
 /// <summary>One object of a process description: a system limit, state, operator, resource or a process itself.</summary>
 public sealed record FpbObject(
     XElement Element, string Part, string Id, string Name, string Path, FpbBounds? Bounds,
     string? UniqueIdent, string? ShortName, string? LongName, string? Version, string? Revision,
-    string? RefObj, string? RefProcess);
+    string? RefObj, string? RefProcess)
+{
+    /// <summary>The validity limits of the object's characteristics, in document order.</summary>
+    public IReadOnlyList<FpbValidityLimit> ValidityLimits { get; init; } = [];
+}
 
 /// <summary>A flow or usage between two objects, directed from source to target.</summary>
 public sealed record FpbConnection(XElement Link, string Kind, FpbObject Source, FpbObject Target);
@@ -229,8 +241,48 @@ public static class FpbReader
         return new FpbObject(e, part, id,
             string.IsNullOrWhiteSpace(shortName) ? name : shortName, AmlModel.DisplayPathOf(e), BoundsOf(e),
             Member("uniqueIdent"), shortName, Member("longName"), Member("versionNumber"), Member("revisionNumber"),
-            refObj is null ? null : AmlModel.NormId(refObj), refProcess is null ? null : AmlModel.NormId(refProcess));
+            refObj is null ? null : AmlModel.NormId(refObj), refProcess is null ? null : AmlModel.NormId(refProcess))
+        {
+            ValidityLimits = ValidityLimitsOf(e, pack.CharacteristicAttributes),
+        };
     }
+
+    /// <summary>
+    /// The validity limits of an object's characteristics, read as FPB.js's AML importer reads them
+    /// (CaexToFpbJson.js parseCharacteristics and readValidityLimits) and nothing more: an attribute is
+    /// the first of its exact name, case included; every attribute whose name starts with the prefix is
+    /// a characteristic or a limit, and each characteristic counts for the position whether it has limits
+    /// or not; a text is the Value of its attribute as the document holds it, "" when the attribute or
+    /// its Value is missing (a DefaultValue is not read). An attribute without a name in the container
+    /// makes the importer fail as a whole (it calls startsWith on the missing name); here it is passed over.
+    /// </summary>
+    private static IReadOnlyList<FpbValidityLimit> ValidityLimitsOf(XElement e, FpbCharacteristicNames names)
+    {
+        var container = Named(e, names.Characteristics);
+        if (container is null) return [];
+        var limits = new List<FpbValidityLimit>();
+        var position = 0;
+        foreach (var characteristic in container.Elements(C + "Attribute").Where(a => Starts(a, names.CharacteristicPrefix)))
+        {
+            var category = Named(characteristic, names.Category);
+            var list = Named(Named(characteristic, names.DescriptiveElement), names.ValidityLimits);
+            foreach (var limit in list?.Elements(C + "Attribute").Where(a => Starts(a, names.ValidityLimitPrefix)) ?? [])
+                limits.Add(new FpbValidityLimit(position, ValueText(category, names.ShortName), ValueText(category, names.LongName),
+                    ValueText(limit, names.LimitType), ValueText(limit, names.From), ValueText(limit, names.To)));
+            position++;
+        }
+        return limits;
+    }
+
+    /// <summary>The first attribute of exactly that name, as AmlEngine's <c>attribute.item(name)</c> finds it.</summary>
+    private static XElement? Named(XElement? e, string name) =>
+        e?.Elements(C + "Attribute").FirstOrDefault(a => string.Equals((string?)a.Attribute("Name"), name, StringComparison.Ordinal));
+
+    private static bool Starts(XElement attribute, string prefix) =>
+        ((string?)attribute.Attribute("Name"))?.StartsWith(prefix, StringComparison.Ordinal) == true;
+
+    /// <summary>The Value of the named attribute, untrimmed; "" when the attribute or its Value is missing.</summary>
+    private static string ValueText(XElement? e, string name) => (string?)Named(e, name)?.Element(C + "Value") ?? "";
 
     private static FpbBounds? BoundsOf(XElement e)
     {

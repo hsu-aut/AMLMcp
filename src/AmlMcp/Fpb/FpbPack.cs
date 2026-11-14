@@ -6,6 +6,17 @@ namespace AmlMcp;
 public sealed record FpbFlowKind(string Out, string In);
 
 /// <summary>
+/// The attributes FPB.js's AML importer reads the validity limits of a characteristic by
+/// (CaexToFpbJson.js parseCharacteristics and readValidityLimits): the container on an object, the
+/// characteristics in it, their category with its short and long name, the descriptive element with
+/// its list of limits, and in each limit its type and its two bounds. A name is matched exactly, case
+/// included; the two prefixes match the start of a name.
+/// </summary>
+public sealed record FpbCharacteristicNames(
+    string Characteristics, string CharacteristicPrefix, string Category, string ShortName, string LongName,
+    string DescriptiveElement, string ValidityLimits, string ValidityLimitPrefix, string LimitType, string From, string To);
+
+/// <summary>
 /// The vocabulary of a process description standard: which class plays which part. It is read
 /// from a pack file so that no class name of the standard has to appear in the engine, and a
 /// new library version is a new pack, not a new server. The parts are English words of this
@@ -19,7 +30,8 @@ public sealed class FpbPack
 
     private FpbPack(string libraryFile, string libraryAlias, IReadOnlyList<(string, string)> dependencies,
                     Dictionary<string, (string, string)> parts, Dictionary<string, FpbFlowKind> flows,
-                    Dictionary<string, string> attributeTypes, IReadOnlyList<string> refObjAttributes)
+                    Dictionary<string, string> attributeTypes, IReadOnlyList<string> refObjAttributes,
+                    FpbCharacteristicNames characteristicAttributes)
     {
         LibraryFileName = libraryFile;
         LibraryAlias = libraryAlias;
@@ -28,6 +40,7 @@ public sealed class FpbPack
         _flows = flows;
         _attributeTypes = attributeTypes;
         RefObjAttributes = refObjAttributes;
+        CharacteristicAttributes = characteristicAttributes;
     }
 
     public string LibraryFileName { get; }
@@ -43,6 +56,9 @@ public sealed class FpbPack
     /// importer reads refObj and the types derived from it this way.
     /// </summary>
     public IReadOnlyList<string> RefObjAttributes { get; }
+
+    /// <summary>The attributes the validity limits of a characteristic are read by (rule E5).</summary>
+    public FpbCharacteristicNames CharacteristicAttributes { get; }
 
     public static FpbPack Load(string packFile) => Parse(File.ReadAllText(packFile));
 
@@ -81,7 +97,30 @@ public sealed class FpbPack
                 "stands for, in the order they are read, for example [\"refObj\"].");
 
         return new FpbPack(library.GetProperty("file").GetString()!, library.GetProperty("alias").GetString()!,
-                           dependencies, parts, flows, types, refObj);
+                           dependencies, parts, flows, types, refObj, CharacteristicNames(root));
+    }
+
+    private static readonly string[] CharacteristicKeys =
+    [
+        "characteristics", "characteristicPrefix", "category", "shortName", "longName", "descriptiveElement",
+        "validityLimits", "validityLimitPrefix", "limitType", "from", "to",
+    ];
+
+    private static FpbCharacteristicNames CharacteristicNames(JsonElement root)
+    {
+        var names = root.TryGetProperty("characteristicAttributes", out var found) && found.ValueKind == JsonValueKind.Object
+            ? found : default;
+        string? Name(string key) =>
+            names.ValueKind == JsonValueKind.Object && names.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(v.GetString()) ? v.GetString() : null;
+
+        var missing = CharacteristicKeys.Where(k => Name(k) is null).ToList();
+        if (missing.Count > 0)
+            throw new InvalidOperationException(
+                $"The pack's 'characteristicAttributes' does not name {string.Join(", ", missing)}: it has to name, as texts, the " +
+                "attributes the validity limits of a characteristic are read by, for example \"from\": \"from\".");
+        var n = CharacteristicKeys.Select(k => Name(k)!).ToArray();
+        return new FpbCharacteristicNames(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10]);
     }
 
     /// <summary>The part whose class the path names, once its alias is stripped; null when the pack knows none.</summary>

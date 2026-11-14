@@ -501,8 +501,8 @@ public static class AmlTools
 
     [McpServerTool(Name = "check_fpb", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description("Checks the processes of a document against the rules of VDI 3682 that the server can decide from the file: " +
-                 "the system limit, the ends of a flow, branches, names, connections, geometry, decomposition and copies of a " +
-                 "state on several layers. Every finding names the rule it comes from. The document has to be written against the " +
+                 "the system limit, the ends of a flow, branches, names, connections, geometry, decomposition, copies of a " +
+                 "state on several layers and the validity limits of a characteristic. Every finding names the rule it comes from. The document has to be written against the " +
                  "VDI_FPD library v0.7 or later, as write_fpb_process does. Nothing here refuses a write or an edit, and the " +
                  "answer says how many rules the server does not check. FPB, FPD, VDI 3682, process, flow, state, operator, " +
                  "system limit, review.")]

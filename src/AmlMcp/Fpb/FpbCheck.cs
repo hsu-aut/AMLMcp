@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Numerics;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace AmlMcp;
@@ -35,6 +38,7 @@ public static class FpbCheck
                     .Concat(DecompositionRules(v, byId)))
             .Concat(UniqueIdRules(views, byId))
             .Concat(CopyRules(views, byId))
+            .Concat(LimitRules(views, byId))
             .Select(Info)
             .OrderBy(f => f.Severity switch { "error" => 0, "warning" => 1, _ => 2 })
             .ThenBy(f => f.Rule, StringComparer.Ordinal)
@@ -359,6 +363,130 @@ public static class FpbCheck
     ];
 
     private static readonly string[] AspectNames = ["name", "short name", "long name", "version", "revision", "characteristics"];
+
+    /// <summary>
+    /// E5, over the whole document: in every validity limit the lower one is not above the upper one,
+    /// compared only where both are numbers (ModelChecker.js checkLimits). The copies of a state are
+    /// one object: as in FPB.js, only the first copy in the order of the views, the one on the
+    /// uppermost layer, is read, and the others are passed over (F9 says when they differ).
+    /// </summary>
+    internal static IEnumerable<FpbFinding> LimitRules(IReadOnlyList<FpbProcessView> views, IReadOnlyDictionary<string, FpbObject> byId)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var v in views)
+            foreach (var e in Elements(v))
+            {
+                // FPB.js's importer gives the copies of a state the id of their original; other objects keep their own.
+                if (!seen.Add(IsState(e) ? FpbReader.RootId(e, byId) : e.Id)) continue;
+                foreach (var limit in e.ValidityLimits)
+                {
+                    if (LimitNumber(limit.From) is not { } from || LimitNumber(limit.To) is not { } to || from <= to) continue;
+                    var name = new[] { JsTrim(limit.ShortName), JsTrim(limit.LongName) }.FirstOrDefault(t => t.Length > 0)
+                               ?? (limit.Characteristic + 1).ToString(CultureInfo.InvariantCulture);
+                    yield return new FpbFinding("E5", e, v,
+                        $"Characteristic {name} of {Label(e)}, {LimitWord(limit.LimitType)}: " +
+                        $"lower limit {JsNumber(from)} is above upper limit {JsNumber(to)}.");
+                }
+            }
+    }
+
+    // What JavaScript's Number() reads as a finite number: a decimal with sign, point and exponent, or
+    // an unsigned 0x, 0o or 0b integer. "Infinity", which it also reads, is no finite number.
+    private static readonly Regex DecimalText =
+        new(@"^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant);
+
+    private static readonly Regex IntegerText =
+        new(@"^0(?:[xX](?<x>[0-9a-fA-F]+)|[oO](?<o>[0-7]+)|[bB](?<b>[01]+))\z", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A limit as FPB.js's checker reads the text its importer hands it (ModelChecker.js limitNumber):
+    /// trimmed as JavaScript trims, the first comma made a point, then read as JavaScript's Number()
+    /// reads a text. Null when that gives no finite number.
+    /// </summary>
+    internal static double? LimitNumber(string text)
+    {
+        var s = JsTrim(text);
+        if (s.Length == 0) return null;
+        var comma = s.IndexOf(',');
+        if (comma >= 0) s = string.Concat(s.AsSpan(0, comma), ".", s.AsSpan(comma + 1));
+
+        double value;
+        if (DecimalText.IsMatch(s))
+            value = double.Parse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent,
+                CultureInfo.InvariantCulture);
+        else if (IntegerText.Match(s) is { Success: true } m)
+        {
+            var (digits, radix) = m.Groups["x"].Success ? (m.Groups["x"].Value, 16)
+                : m.Groups["o"].Success ? (m.Groups["o"].Value, 8) : (m.Groups["b"].Value, 2);
+            var integer = BigInteger.Zero;
+            foreach (var c in digits) integer = integer * radix + (c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10);
+            // through its decimal text, which double.Parse rounds to the nearest double, as JavaScript does
+            value = double.Parse(integer.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        }
+        else return null;
+        return double.IsFinite(value) ? value : null;
+    }
+
+    /// <summary>
+    /// String.prototype.trim: it takes off the white space and line ends of ECMAScript, which are not
+    /// those of <see cref="char.IsWhiteSpace(char)"/> (U+FEFF is one of them, U+0085 is not).
+    /// </summary>
+    private static string JsTrim(string text)
+    {
+        int start = 0, end = text.Length;
+        while (start < end && IsJsSpace(text[start])) start++;
+        while (end > start && IsJsSpace(text[end - 1])) end--;
+        return text[start..end];
+    }
+
+    private static bool IsJsSpace(char c) =>
+        c is >= (char)9 and <= (char)13 || c == (char)0x2028 || c == (char)0x2029 || c == (char)0xFEFF
+        || char.GetUnicodeCategory(c) == UnicodeCategory.SpaceSeparator;
+
+    /// <summary>A number as JavaScript's String(number) writes it, so that a finding reads as FPB.js's.</summary>
+    internal static string JsNumber(double number)
+    {
+        if (number == 0) return "0";
+        if (!double.IsFinite(number)) return double.IsNaN(number) ? "NaN" : number > 0 ? "Infinity" : "-Infinity";
+
+        // the shortest digits that read back as the number, and n, where the point stands after them
+        var text = Math.Abs(number).ToString("R", CultureInfo.InvariantCulture);
+        var e = text.IndexOf('E');
+        var mantissa = e < 0 ? text : text[..e];
+        var exponent = e < 0 ? 0 : int.Parse(text[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        var point = mantissa.IndexOf('.');
+        var whole = point < 0 ? mantissa : mantissa[..point];
+        var all = point < 0 ? whole : whole + mantissa[(point + 1)..];
+        var digits = all.TrimStart('0');
+        var n = whole.Length + exponent - (all.Length - digits.Length);
+        digits = digits.TrimEnd('0');
+        var k = digits.Length;
+
+        // Number::toString of ECMAScript
+        var body = k <= n && n <= 21 ? digits + new string('0', n - k)
+            : 0 < n && n <= 21 ? digits[..n] + "." + digits[n..]
+            : -6 < n && n <= 0 ? "0." + new string('0', -n) + digits
+            : (k == 1 ? digits : digits[..1] + "." + digits[1..]) + "e" + (n - 1 < 0 ? "-" : "+") +
+              Math.Abs(n - 1).ToString(CultureInfo.InvariantCulture);
+        return number < 0 ? "-" + body : body;
+    }
+
+    /// <summary>
+    /// The limit type in a finding (ModelChecker.js limitWord): a region of Blatt 2 Abschn. 5.2 in this
+    /// server's words, whichever of the words FPB.js knows for it is stored (regionOf in its
+    /// properties-panel/characteristics/limits.js); any other type as stored.
+    /// </summary>
+    internal static string LimitWord(string limitType)
+    {
+        var stored = JsTrim(limitType);
+        return stored.ToLowerInvariant() switch
+        {
+            "acceptance region" or "acceptance" or "gutbereich" => "acceptance region",
+            "permitted rejection region" or "rejection" or "erlaubter fehlbereich" or "fehlbereich" => "permitted rejection region",
+            "" => "validity limit",
+            _ => stored,
+        };
+    }
 
     /// <summary>F9: the copies of one state on several layers must agree.</summary>
     internal static IEnumerable<FpbFinding> CopyRules(IReadOnlyList<FpbProcessView> views, IReadOnlyDictionary<string, FpbObject> byId)

@@ -179,6 +179,23 @@ internal static class FpbFaultyDocuments
         e.Element(C + "RoleRequirements")?.SetAttributeValue("RefBaseRoleClassPath", Pack.LibraryAlias + "@" + Pack.RoleOf(part));
     }
 
+    /// <summary>
+    /// Gives an object characteristics as FPB.js exports them (FPD_Characteristic, see
+    /// FpbTestDocuments.Characteristic), each with one category short name and its limits.
+    /// </summary>
+    private static void Characterize(XElement e, params (string ShortName, (string? Type, string? From, string? To)[] Limits)[] characteristics)
+    {
+        var type = Pack.LibraryAlias + "@" + Pack.AttributeTypeOf("characteristic");
+        FpbTestDocuments.AddCharacteristics(e, characteristics.Select((c, n) =>
+        {
+            var characteristic = FpbTestDocuments.Characteristic($"Characteristic_{n + 1}", c.ShortName, c.Limits);
+            characteristic.SetAttributeValue("RefAttributeType", type);
+            return characteristic;
+        }).ToArray());
+    }
+
+    private static readonly (string?, string?, string?)[] Reversed = [("acceptance region", "10", "5")];
+
     // ---------------------------------------------------------------- the mutations
 
     internal static IReadOnlyList<FpbFaultyDocument> All { get; } =
@@ -248,7 +265,59 @@ internal static class FpbFaultyDocuments
         }),
         new("d8-no-version.aml", "chain: the version number of state Befund removed", Chain, root =>
             Ident(Obj(root, "Befund"), "versionNumber").Remove()),
-        new("f5-missing-in-child.aml", "decomposed: the copy of Drilled removed from the decomposition, with its flow",
+        new("e5-lower-above-upper.aml", "chain: state Notebook given a characteristic whose acceptance region runs from 10 to 5", Chain, root =>
+            Characterize(Obj(root, "Notebook"), ("Temperatur", Reversed))),
+        new("e5-comma-decimal.aml", "chain: operator Notebook zerlegen given a characteristic whose limits are the texts 2,5 and 1,5", Chain, root =>
+            Characterize(Obj(root, "Notebook zerlegen"), ("Drehmoment", [("permitted rejection region", "2,5", "1,5")]))),
+        new("e5-numbers-javascript-reads.aml",
+            "resource: technical resource Lathe given ten reversed limits in number forms JavaScript reads (spaces, comma, hex, octal, " +
+            "binary, exponent, leading point and sign) and three that are in order", Resource, root =>
+            Characterize(Obj(root, "Lathe"),
+                ("Drehzahl", [(null, " 7 ", "3"), (null, "0x10", "5"), (null, "0o17", "5"), (null, "0b101", "4"), (null, "1e3", "20")]),
+                ("Vorschub", [(null, ".5", "-1"), (null, "+2", "1.5"), (null, "\u00a07", "3"), (null, "1,5e3", "20"), (null, ",5", "0")]),
+                ("Spiel", [(null, "-0", "0"), (null, "5", "5"), (null, "1.e5", "100000")]))),
+        new("e5-not-numbers.aml",
+            "chain: state Strom given reversed limits of which one side is no number (a word, an empty text, a missing limit, Infinity, " +
+            "a unit, a signed hex number, two commas, an overflow, a next-line character)", Chain, root =>
+            Characterize(Obj(root, "Strom"), ("Spannung",
+            [
+                (null, "abc", "5"), (null, "", "5"), (null, "10", null), (null, null, "-10"), (null, "Infinity", "5"), (null, "10 kg", "5"),
+                (null, "-0x10", "-20"), (null, "1,000,5", "1"), (null, "1e400", "5"), (null, "\u00857", "3"),
+            ]))),
+        new("e5-not-read-by-the-importer.aml",
+            "chain: state Befund given reversed limits only where FPB.js's importer does not read them (other names, other case, " +
+            "a DefaultValue, a second container, a second attribute of the same name)", Chain, root =>
+        {
+            XElement A(string name, string? value, params XElement[] members) => FpbTestDocuments.Attribute(name, value, members);
+            XElement Pair(string name) => A(name, null, A("from", "10"), A("to", "5"));
+            var befund = Obj(root, "Befund");
+            Characterize(befund, ("Gültig", [(null, "1", "5")]));
+            Attr(befund, "Characteristics").Add(
+                FpbTestDocuments.Characteristic("Merkmal_2", "Ohne Präfix", Reversed),
+                FpbTestDocuments.Characteristic("characteristic_3", "Andere Schreibung", Reversed),
+                A("Characteristic_4", null,
+                    A("descriptiveElement", null, A("validityLimits", null, Pair("validityLimit_1"))),
+                    A("DescriptiveElement", null,
+                        A("ValidityLimits", null, Pair("validityLimit_1")),
+                        A("validityLimits", null,
+                            Pair("limit_1"),
+                            A("validityLimit_2", null, A("From", "10"), A("To", "5")),
+                            A("validityLimit_3", null, A("from", null, new XElement(C + "DefaultValue", "10")), A("to", "5")),
+                            A("validityLimit_4", null, A("from", "1"), A("from", "10"), A("to", "5"))),
+                        A("validityLimits", null, Pair("validityLimit_1")))));
+            Attr(befund, "Characteristics").AddAfterSelf(
+                A("Characteristics", null, FpbTestDocuments.Characteristic("Characteristic_1", "Zweiter Container", Reversed)),
+                A("characteristics", null, FpbTestDocuments.Characteristic("Characteristic_1", "Andere Schreibung", Reversed)));
+        }),
+        new("e5-copies-one-object.aml", "decomposed: Blank and its copy in the decomposition given the same characteristic with limits from 10 to 5",
+            FpbTestDocuments.Decomposed, root =>
+            {
+                Characterize(ById(root, "p-1-s1"), ("Temperatur", Reversed));
+                Characterize(ById(root, "c-1-s1"), ("Temperatur", Reversed));
+            }),
+        new("e5-only-the-lower-copy.aml", "decomposed: only the copy of Blank in the decomposition given a characteristic with limits from 10 to 5",
+            FpbTestDocuments.Decomposed, root => Characterize(ById(root, "c-1-s1"), ("Temperatur", Reversed))),
+        new("f5-missing-in-child.aml","decomposed: the copy of Drilled removed from the decomposition, with its flow",
             FpbTestDocuments.Decomposed, root => RemoveWithFlows(root, ById(root, "c-1-s2"))),
         new("f8-branch-kinds-differ.aml", "decomposed: the alternative outputs of Drill made parallel in its decomposition",
             () => FpbTestDocuments.DecomposedBranching(outputs: true, "alternative", "parallel"), _ => { }),

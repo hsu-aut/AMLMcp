@@ -108,7 +108,7 @@ nuget.org the PlugIn Manager finds it by itself. The editor is not needed for an
 | `list_classes` | The classes of all libraries available to the document |
 | `check_references` | Class paths that do not resolve, missing libraries, an alias whose library does not carry the class, links without partners, dangling references, mirrors without master, duplicate IDs with the elements behind them |
 | `check_guidelines` | What the document makes of the AutomationML association's conventions for modelling libraries: naming and casing of libraries, files, classes and attributes, what a library says about its origin, versioning, attributes derived from attribute types, units that fit their data type, and where external libraries are kept. Every finding names the rule it comes from. These are conventions, not the standard: nothing here refuses a write or an edit |
-| `check_fpb` | Checks the VDI 3682 processes of a document against the rules the server can decide from the file: system limit, ends of a flow, branches, names, connections, geometry, decomposition and the copies of a state on several layers. Every finding names its rule and severity. It refuses nothing |
+| `check_fpb` | Checks the VDI 3682 processes of a document against the rules the server can decide from the file: system limit, ends of a flow, branches, names, connections, geometry, decomposition, the copies of a state on several layers and the validity limits of a characteristic. Every finding names its rule and severity. It refuses nothing |
 | `show_in_editor` | Expands and selects one element in the AutomationML Editor the user is working in, so an answer becomes a place in their tree. The editor confirms; without an answer the tool reports that nothing was shown |
 | `write_aml_document` | Creates a document from a description, not from XML: the server renders the CAEX, generates every ID, writes the link partners in the form that resolves and adds the classes a description uses when it names no library. A library can carry its Description, Version and origin, and an attribute the attribute type it derives from, which is what the library conventions ask for. With `preview` it renders and checks without writing. It refuses a description that would not resolve, and writes nothing in that case |
 | `write_fpb_process` | Writes a process in the words of VDI 3682: states (product, energy, information), operators with the states each takes and gives, and technical resources. The server renders the FPD AutomationML, arranges it in layers from top to bottom and writes it against the FPD library you name. A state produced by nobody is a boundary state coming in, one consumed by nobody a boundary state going out. Goes through the same schema and reference check as `write_aml_document`, and also takes `preview` |
@@ -187,7 +187,10 @@ the places it concerns and what the server cannot see there. A document with no 
 answered with that sentence, not with an error. The document has to be written against the VDI_FPD
 library v0.7 or later, as `write_fpb_process` does.
 
-The answer also counts the rules the server does not check. E5, X1 and X2 are listed in the catalogue
+The validity limits of a characteristic (E5) are read as the AML import of FPB.js reads them and compared
+only where both are numbers, as its model checker does.
+
+The answer also counts the rules the server does not check. X1 and X2 are listed in the catalogue
 and the file would answer them, but the server does not decide them yet. It counts what the rules could
 not look at as well, and says so even when nothing was found: objects without geometry, which B1, B2, B3
 and B6 skip, and links in a process that are not read as a flow or a usage. `check_fpb` never refuses a

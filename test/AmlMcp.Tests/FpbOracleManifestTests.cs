@@ -137,6 +137,7 @@ public sealed class FpbOracleManifestTests
         var missing = FpbRules.Checkable.Select(r => r.Id).Where(id => !reached.Contains(id)).ToList();
         Assert.True(missing.Count == 0,
             $"No faulty document makes FPB.js report {List(missing)}, and the known differences (A2 only, which FPB.js's importer cannot show) do not either.");
-        Assert.Equal(23, FpbRules.Checkable.Count());
+        Assert.Equal(24, FpbRules.Checkable.Count());
+        Assert.Contains("E5", reached);
     }
 }

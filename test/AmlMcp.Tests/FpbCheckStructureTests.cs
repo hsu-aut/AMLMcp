@@ -327,7 +327,8 @@ public sealed class FpbCheckStructureTests
         var info = Check(Sound());
         Assert.Equal(26, info.RulesChecked + info.RulesNotCheckable);
         Assert.Equal(FpbRules.Checkable.Count(), info.RulesChecked);
-        Assert.Equal(3, info.RulesDecidableUnchecked);
+        Assert.Equal(2, info.RulesDecidableUnchecked);
+        Assert.Equal(24, info.RulesChecked);
         Assert.Equal(1, info.Processes);
         Assert.Equal(FpbRules.Sources, info.Source);
         Assert.True(info.Ok);

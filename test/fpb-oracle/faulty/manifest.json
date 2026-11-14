@@ -128,6 +128,66 @@
     ]
   },
   {
+    "file": "e5-comma-decimal.aml",
+    "mutation": "chain: operator Notebook zerlegen given a characteristic whose limits are the texts 2,5 and 1,5",
+    "rules": [
+      "E5",
+      "G6"
+    ]
+  },
+  {
+    "file": "e5-copies-one-object.aml",
+    "mutation": "decomposed: Blank and its copy in the decomposition given the same characteristic with limits from 10 to 5",
+    "rules": [
+      "E5"
+    ]
+  },
+  {
+    "file": "e5-lower-above-upper.aml",
+    "mutation": "chain: state Notebook given a characteristic whose acceptance region runs from 10 to 5",
+    "rules": [
+      "E5",
+      "G6"
+    ]
+  },
+  {
+    "file": "e5-not-numbers.aml",
+    "mutation": "chain: state Strom given reversed limits of which one side is no number (a word, an empty text, a missing limit, Infinity, a unit, a signed hex number, two commas, an overflow, a next-line character)",
+    "rules": [
+      "G6"
+    ]
+  },
+  {
+    "file": "e5-not-read-by-the-importer.aml",
+    "mutation": "chain: state Befund given reversed limits only where FPB.js's importer does not read them (other names, other case, a DefaultValue, a second container, a second attribute of the same name)",
+    "rules": [
+      "G6"
+    ]
+  },
+  {
+    "file": "e5-numbers-javascript-reads.aml",
+    "mutation": "resource: technical resource Lathe given ten reversed limits in number forms JavaScript reads (spaces, comma, hex, octal, binary, exponent, leading point and sign) and three that are in order",
+    "rules": [
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5",
+      "E5"
+    ]
+  },
+  {
+    "file": "e5-only-the-lower-copy.aml",
+    "mutation": "decomposed: only the copy of Blank in the decomposition given a characteristic with limits from 10 to 5",
+    "rules": [
+      "F9"
+    ]
+  },
+  {
     "file": "f5-missing-in-child.aml",
     "mutation": "decomposed: the copy of Drilled removed from the decomposition, with its flow",
     "rules": [

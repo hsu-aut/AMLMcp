@@ -87,6 +87,32 @@ public class FpbPackTests
     }
 
     [Fact]
+    public void The_pack_names_the_attributes_FPB_js_reads_a_validity_limit_by()
+    {
+        // CaexToFpbJson.js parseCharacteristics and readValidityLimits
+        var expected = new FpbCharacteristicNames("Characteristics", "Characteristic", "Category", "shortName", "longName",
+            "DescriptiveElement", "validityLimits", "validityLimit", "limitType", "from", "to");
+        Assert.Equal(expected, FpbPack.Load(PackFile).CharacteristicAttributes);
+        Assert.Equal(expected, FpbPack.Default().CharacteristicAttributes);
+    }
+
+    [Theory]
+    [InlineData(null, "characteristicAttributes")]
+    [InlineData("[]", "characteristicAttributes")]
+    [InlineData("""{ "characteristics": "Characteristics" }""", "validityLimits")]
+    [InlineData("""{ "characteristics": "Characteristics", "characteristicPrefix": "Characteristic", "category": "Category", "shortName": "shortName", "longName": "longName", "descriptiveElement": "DescriptiveElement", "validityLimits": " ", "validityLimitPrefix": "validityLimit", "limitType": "limitType", "from": "from", "to": "to" }""", "validityLimits")]
+    public void A_pack_without_the_characteristic_attributes_is_refused_by_name(string? value, string named)
+    {
+        using var workspace = new Workspace();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(PackFile))!.AsObject();
+        json.Remove("characteristicAttributes");
+        if (value is not null) json["characteristicAttributes"] = System.Text.Json.Nodes.JsonNode.Parse(value);
+        var ex = Assert.Throws<InvalidOperationException>(() => FpbPack.Load(workspace.Write("pack.json", json.ToJsonString())));
+        Assert.Contains("characteristicAttributes", ex.Message);
+        Assert.Contains(named, ex.Message);
+    }
+
+    [Fact]
     public void An_unknown_part_is_refused_by_name()
     {
         var pack = FpbPack.Load(PackFile);

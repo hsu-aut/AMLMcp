@@ -15,7 +15,7 @@
   { "id": "D1", "severity": "error", "title": "Unique ID used once", "notCheckable": null, "decidable": false, "limits": null },
   { "id": "D7", "severity": "warning", "title": "Element has a name", "notCheckable": null, "decidable": false, "limits": null },
   { "id": "D8", "severity": "info", "title": "Version and revision number given", "notCheckable": null, "decidable": false, "limits": null },
-  { "id": "E5", "severity": "error", "title": "Lower limit not above upper limit", "notCheckable": "Decidable from the file; this server does not check it yet.", "decidable": true, "limits": null },
+  { "id": "E5", "severity": "error", "title": "Lower limit not above upper limit", "notCheckable": null, "decidable": false, "limits": "limits are compared only where both are numbers; whether the permitted rejection region holds the acceptance region is not checked; of the copies of a state only the one on the uppermost layer is read" },
   { "id": "F5", "severity": "warning", "title": "Decomposition contains every input and output", "notCheckable": null, "decidable": false, "limits": "decided one layer down only, on the decomposition the document carries" },
   { "id": "F8", "severity": "warning", "title": "Branching type matches the decomposition", "notCheckable": null, "decidable": false, "limits": "decided one layer down only, on the decomposition the document carries" },
   { "id": "F9", "severity": "info", "title": "Copies of a boundary state agree", "notCheckable": null, "decidable": false, "limits": "the copies of a state are grouped over every layer of the document and compared on name, short name, long name, version, revision and characteristics" },

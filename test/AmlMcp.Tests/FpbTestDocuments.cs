@@ -46,6 +46,35 @@ internal static class FpbTestDocuments
         return e;
     }
 
+    /// <summary>
+    /// A characteristic as FPB.js exports one: a category with a short name (left out when null) and a
+    /// descriptive element with validity limits, each (limitType, from, to); a null text leaves that
+    /// attribute out.
+    /// </summary>
+    internal static XElement Characteristic(string name, string? shortName, params (string? Type, string? From, string? To)[] limits)
+    {
+        XElement? Member(string member, string? text) => text is null ? null : Attribute(member, text);
+        var list = Attribute("validityLimits", null, limits.Select((l, n) =>
+            Attribute($"validityLimit_{n + 1}", null, Member("limitType", l.Type), Member("from", l.From), Member("to", l.To))).ToArray());
+        return Attribute(name, null,
+            shortName is null ? Attribute("Category", null) : Attribute("Category", null, Attribute("shortName", shortName)),
+            Attribute("DescriptiveElement", null, list));
+    }
+
+    /// <summary>Adds characteristics to an object, under its Characteristics attribute, which is made when missing.</summary>
+    internal static void AddCharacteristics(XElement owner, params XElement[] characteristics)
+    {
+        var container = owner.Elements(C + "Attribute").FirstOrDefault(a => (string?)a.Attribute("Name") == "Characteristics");
+        if (container is null)
+        {
+            container = Attribute("Characteristics", null);
+            var identification = owner.Elements(C + "Attribute").FirstOrDefault(a => (string?)a.Attribute("Name") == "Identification");
+            if (identification is not null) identification.AddAfterSelf(container);
+            else owner.AddFirst(container);
+        }
+        container.Add(characteristics);
+    }
+
     internal static XElement Port(XElement owner, string id, string path)
     {
         var port = new XElement(C + "ExternalInterface", new XAttribute("Name", "p" + id),

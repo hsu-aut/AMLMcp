@@ -30,17 +30,19 @@ public class FpbRulesTests
     }
 
     [Fact]
-    public void E5_and_the_two_extras_are_decidable_but_unchecked()
+    public void The_two_extras_are_decidable_but_unchecked()
     {
-        Assert.Equal(new[] { "E5", "X1", "X2" }, FpbRules.DecidableButUnchecked.Select(r => r.Id).OrderBy(i => i).ToArray());
+        Assert.Equal(new[] { "X1", "X2" }, FpbRules.DecidableButUnchecked.Select(r => r.Id).OrderBy(i => i).ToArray());
         Assert.All(FpbRules.DecidableButUnchecked, r => Assert.NotNull(r.NotCheckable));
     }
 
     [Fact]
-    public void Every_other_rule_is_checked()
+    public void Every_rule_of_FPB_js_is_checked()
     {
-        Assert.Equal(23, FpbRules.Checkable.Count());
+        Assert.Equal(24, FpbRules.Checkable.Count());
         Assert.All(FpbRules.Checkable, r => Assert.Null(r.NotCheckable));
+        Assert.All(FpbRules.Checkable, r => Assert.False(r.Decidable, r.Id));
+        Assert.Equal(FpbRules.All.Where(r => !r.Id.StartsWith('X')).Select(r => r.Id), FpbRules.Checkable.Select(r => r.Id));
     }
 
     [Fact]
@@ -52,7 +54,7 @@ public class FpbRulesTests
     [Fact]
     public void Partly_checked_rules_say_what_they_leave_out()
     {
-        foreach (var id in Ids("B1 B2 B3 B6 F5 F8 F9"))
+        foreach (var id in Ids("B1 B2 B3 B6 E5 F5 F8 F9"))
             Assert.False(string.IsNullOrWhiteSpace(FpbRules.ById(id).Limits), id);
     }
 

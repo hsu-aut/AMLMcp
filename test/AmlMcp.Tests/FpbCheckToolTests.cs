@@ -94,8 +94,9 @@ public sealed class FpbCheckToolTests : IDisposable
         Answer.Ok(AmlTools.WriteFpbProcess(store, Target, Sound()));
         var text = Answer.Text(Answer.Ok(AmlTools.CheckFpb(store, Target)));
 
-        Assert.Contains("E5, X1, X2", text);
-        Assert.Contains("rule(s) checked", text);
+        Assert.Contains("2 further rule(s) the server does not check, 2 of which the file would answer: X1, X2.", text);
+        Assert.Contains("24 rule(s) checked", text);
+        Assert.DoesNotContain("E5", text);
     }
 
     [Fact]
