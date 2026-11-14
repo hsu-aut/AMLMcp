@@ -43,6 +43,7 @@ public static class FpbCheck
             Path.GetFileName(model.FilePath), errors == 0, views.Count,
             checkedRules, FpbRules.All.Count - checkedRules, FpbRules.DecidableButUnchecked.Count(),
             errors, findings.Count(f => f.Severity == "warning"), findings.Count(f => f.Severity == "info"),
+            views.Sum(WithoutGeometry), views.Sum(v => v.LinksNotRead.Count),
             findings, FpbRules.Sources);
     }
 
@@ -188,6 +189,16 @@ public static class FpbCheck
 
     private static FpbBounds? Placed(FpbObject o) =>
         o.Bounds is { Width: > 0, Height: > 0 } b ? b : null;
+
+    /// <summary>
+    /// The states, operators and resources <see cref="GeometryRules"/> skips for lack of geometry:
+    /// their own, or that of the system limit of their process. A process without a system limit
+    /// does not count here; A2 says so.
+    /// </summary>
+    internal static int WithoutGeometry(FpbProcessView v) =>
+        v.SystemLimits.Count == 0 ? 0
+        : Placed(v.SystemLimits[0]) is null ? Elements(v).Count()
+        : Elements(v).Count(e => Placed(e) is null);
 
     /// <summary>B1, B2, B3, B6. An object without geometry, or a process without a system limit that has geometry, is skipped.</summary>
     internal static IEnumerable<FpbFinding> GeometryRules(FpbProcessView v)

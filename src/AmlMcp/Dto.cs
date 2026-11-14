@@ -212,7 +212,11 @@ public sealed record FpbFindingInfo(
 
 /// <summary>
 /// What a document makes of the VDI 3682 rules. As with the library conventions, the counts matter
-/// as much as the findings: the rules not checked are counted, not left out.
+/// as much as the findings: the rules not checked are counted, not left out, and so is what the
+/// rules could not look at. <see cref="ObjectsWithoutGeometry"/> counts the states, operators and
+/// resources that B1, B2, B3 and B6 skipped because they have no geometry or the system limit of
+/// their process has none; <see cref="LinksNotRead"/> the links in a process, or between objects
+/// of processes, that were not read as a flow or a usage.
 /// </summary>
 public sealed record FpbCheckInfo(
     string Document,
@@ -224,5 +228,7 @@ public sealed record FpbCheckInfo(
     int Errors,
     int Warnings,
     int Infos,
+    int ObjectsWithoutGeometry,
+    int LinksNotRead,
     IReadOnlyList<FpbFindingInfo> Findings,
     string Source);

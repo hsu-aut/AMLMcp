@@ -188,7 +188,9 @@ answered with that sentence, not with an error. The document has to be written a
 library v0.7 or later, as `write_fpb_process` does.
 
 The answer also counts the rules the server does not check. E5, X1 and X2 are listed in the catalogue
-and the file would answer them, but the server does not decide them yet. `check_fpb` never refuses a
+and the file would answer them, but the server does not decide them yet. It counts what the rules could
+not look at as well, and says so even when nothing was found: objects without geometry, which B1, B2, B3
+and B6 skip, and links in a process that are not read as a flow or a usage. `check_fpb` never refuses a
 write: after `write_fpb_process` it adds one line when the process has an error or a warning, and says
 nothing when it has none.
 

@@ -25,6 +25,14 @@ public sealed class FpbProcessView
     public IReadOnlyList<FpbObject> Resources { get; internal set; } = Array.Empty<FpbObject>();
     public IReadOnlyList<FpbConnection> Flows { get; internal set; } = Array.Empty<FpbConnection>();
     public IReadOnlyList<FpbConnection> Usages { get; internal set; } = Array.Empty<FpbConnection>();
+
+    /// <summary>
+    /// The links in this process, or between its objects and those of a process, that were not read
+    /// as a flow or a usage: an end that does not resolve, is on no object of a process, or has an
+    /// interface class the pack does not know. No rule sees them.
+    /// </summary>
+    public IReadOnlyList<XElement> LinksNotRead { get; internal set; } = Array.Empty<XElement>();
+
     public FpbObject? ParentOperator { get; internal set; }
     public FpbProcessView? Parent { get; internal set; }
     internal Dictionary<string, FpbProcessView> Children { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -103,39 +111,47 @@ public static class FpbReader
     {
         var flows = views.ToDictionary(v => v, _ => new List<FpbConnection>());
         var usages = views.ToDictionary(v => v, _ => new List<FpbConnection>());
+        var notRead = views.ToDictionary(v => v, _ => new List<XElement>());
+
+        // The process an element lies in, or is.
+        FpbProcessView? ProcessOf(XElement? e)
+        {
+            for (; e is not null; e = e.Parent)
+                if (viewOfElement.TryGetValue(e, out var found)) return found;
+            return null;
+        }
 
         foreach (var link in model.Links)
         {
-            if (link.InterfaceA is null || link.InterfaceB is null) continue;
-            var flowA = pack.FlowOf((string?)link.InterfaceA.Attribute("RefBaseClassPath"));
-            var flowB = pack.FlowOf((string?)link.InterfaceB.Attribute("RefBaseClassPath"));
-            if (flowA is null || flowB is null) continue;
-            if (!Owner(link.InterfaceA, link.OwnerA, objects, out var ownerA) ||
-                !Owner(link.InterfaceB, link.OwnerB, objects, out var ownerB)) continue;
+            var ownerA = link.InterfaceA is null ? null : Owner(link.InterfaceA, link.OwnerA, objects);
+            var ownerB = link.InterfaceB is null ? null : Owner(link.InterfaceB, link.OwnerB, objects);
+            var flowA = pack.FlowOf((string?)link.InterfaceA?.Attribute("RefBaseClassPath"));
+            var flowB = pack.FlowOf((string?)link.InterfaceB?.Attribute("RefBaseClassPath"));
+            if (ownerA is not null && ownerB is not null && flowA is { } a && flowB is { } b)
+            {
+                // As FPB.js's importer reads a link (CaexToFpbJson.js:466-472): side A is the source when
+                // it is an out side, else side B; the kind is the source side's. Interfaces of two kinds,
+                // or of the same direction, still connect their owners.
+                var (source, target, kind) = a.Out ? (ownerA, ownerB, a.Kind) : (ownerB, ownerA, b.Kind);
+                if (ProcessOf(source.Element) is { } home)
+                {
+                    (kind == "usage" ? usages : flows)[home].Add(new FpbConnection(link.Link, kind, source, target));
+                    continue;
+                }
+            }
 
-            // As FPB.js's importer reads a link (CaexToFpbJson.js:466-472): side A is the source when
-            // it is an out side, else side B; the kind is the source side's. Interfaces of two kinds,
-            // or of the same direction, still connect their owners.
-            var (source, target, kind) = flowA.Value.Out
-                ? (ownerA, ownerB, flowA.Value.Kind)
-                : (ownerB, ownerA, flowB.Value.Kind);
-
-            var home = source.Element.Parent is { } p && viewOfElement.TryGetValue(p, out var v) ? v
-                : viewOfElement.GetValueOrDefault(source.Element);
-            if (home is null) continue;
-            var connection = new FpbConnection(link.Link, kind, source, target);
-            (kind == "usage" ? usages : flows)[home].Add(connection);
+            // No rule sees this link. It is counted when it lies in a process or joins objects of processes.
+            var at = ProcessOf(link.Link) ?? (ownerA is not null && ownerB is not null ? ProcessOf(ownerA.Element) : null);
+            if (at is not null) notRead[at].Add(link.Link);
         }
-        foreach (var v in views) { v.Flows = flows[v]; v.Usages = usages[v]; }
+        foreach (var v in views) { v.Flows = flows[v]; v.Usages = usages[v]; v.LinksNotRead = notRead[v]; }
     }
 
-    private static bool Owner(XElement port, XElement? declared, Dictionary<XElement, FpbObject> objects, out FpbObject owner)
+    private static FpbObject? Owner(XElement port, XElement? declared, Dictionary<XElement, FpbObject> objects)
     {
         for (var e = port.Parent; e is not null; e = e.Parent)
-            if (objects.TryGetValue(e, out owner!)) return true;
-        if (declared is not null && objects.TryGetValue(declared, out owner!)) return true;
-        owner = null!;
-        return false;
+            if (objects.TryGetValue(e, out var owner)) return owner;
+        return declared is not null && objects.TryGetValue(declared, out var found) ? found : null;
     }
 
     private static void Link(List<FpbProcessView> views, Dictionary<XElement, FpbProcessView> viewOfElement)

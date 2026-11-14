@@ -529,8 +529,11 @@ public static class AmlTools
             return $"No FPD process found in {result.Document}. check_fpb checks documents written against the VDI_FPD library v0.7 or later.";
 
         var sb = new StringBuilder($"VDI 3682 process check for {result.Document}, {result.Processes} process(es)\n");
+        var unseen = result.ObjectsWithoutGeometry + result.LinksNotRead > 0;
         if (result.Findings.Count == 0)
-            sb.AppendLine($"  The document follows all {result.RulesChecked} rule(s) the server checks.");
+            sb.AppendLine(unseen
+                ? $"  No finding against the {result.RulesChecked} rule(s) the server checks, but not every rule saw everything:"
+                : $"  The document follows all {result.RulesChecked} rule(s) the server checks.");
 
         foreach (var group in result.Findings.GroupBy(f => f.Rule))
         {
@@ -541,6 +544,15 @@ public static class AmlTools
             sb.AppendLine($"    {first.Message}");
             if (first.Limits is { } limits) sb.AppendLine($"    not checked: {limits}");
         }
+
+        // What the rules could not look at, said whether or not anything was found.
+        if (result.ObjectsWithoutGeometry > 0)
+            sb.AppendLine($"  {result.ObjectsWithoutGeometry} object(s) have no geometry or lie in a process whose system limit " +
+                          "has none, so B1, B2, B3 and B6 did not look at them.");
+        if (result.LinksNotRead > 0)
+            sb.AppendLine($"  {result.LinksNotRead} link(s) in the processes were not read as a flow or a usage (an end that does " +
+                          "not resolve, is on no object of a process, or has an interface class the pack does not know), " +
+                          "so no rule looked at them.");
 
         var unchecked_ = string.Join(", ", FpbRules.DecidableButUnchecked.Select(r => r.Id));
         sb.AppendLine();
