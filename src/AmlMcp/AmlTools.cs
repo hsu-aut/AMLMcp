@@ -527,6 +527,32 @@ public static class AmlTools
         });
     }
 
+    [McpServerTool(Name = "write_fpb_process", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
+    [Description("Writes a process in the words of VDI 3682, as AutomationML that FPB.js opens and draws. You do not write " +
+                 "CAEX and you do not place anything: you name the states (Product, Energy or Information), the operators " +
+                 "with the states each takes and gives (normal, parallel or alternative flow) and the technical resources " +
+                 "each uses, and the server renders the system limit, identification, geometry, interfaces and links. A flow " +
+                 "exists because a state is named by an operator; a state produced by nobody is a boundary state coming in, " +
+                 "one consumed by nobody a boundary state going out. The description is written against the FPD library whose " +
+                 "path you give, which the server has to be allowed to read together with the three libraries beside it. " +
+                 "The document goes through the same checks as write_aml_document: call it with preview first, show the " +
+                 "user the overview, then write. Writing needs a directory the server was started with (--write); an " +
+                 "existing file is kept unless you ask for it to be replaced.")]
+    public static CallToolResult WriteFpbProcess(
+        DocumentStore store,
+        [Description("Path of the .aml file to write. Prefer an absolute one; it has to lie inside a directory the server may write.")] string path,
+        [Description("The process: its name, the path of the FPD library file (or the directory holding it), its states, its operators and its resources.")] FpbProcessSpec process,
+        [Description("Render and check without writing anything, and report what would be written.")] bool preview = false,
+        [Description("Replace the file if it already exists.")] bool overwrite = false)
+    {
+        return Guard(() =>
+        {
+            var outcome = FpbWriter.Write(store, path, process, preview, overwrite);
+            return Answer(FpbWriter.Summary(process) + Environment.NewLine + WriteText(outcome), new WriteResultInfo(
+                outcome.WrittenTo, preview, Structured.Document(outcome.Model), outcome.Check));
+        });
+    }
+
     [McpServerTool(Name = "edit_aml_document", ReadOnly = false, Idempotent = false, Destructive = true, OpenWorld = false)]
     [Description("Changes an existing CAEX 3.0 document. You pass a list of operations, not XML: addElement, " +
                  "removeElement, renameElement, setClass, setRole, addLibraryClass, setAttribute, removeAttribute, " +

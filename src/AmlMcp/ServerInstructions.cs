@@ -24,7 +24,7 @@ public static class ServerInstructions
                         "(follow links and references), find_path (how two elements are connected), get_class, " +
                         "list_classes, check_references, check_guidelines" +
                         (options.SelectFile is not null ? ", show_in_editor" : "") +
-                        (options.WriteRoots.Count > 0 ? ", write_aml_document, edit_aml_document" : "") +
+                        (options.WriteRoots.Count > 0 ? ", write_aml_document, write_fpb_process, edit_aml_document" : "") +
                         ". Ask for them by name if your client loads tools on demand.");
         text.AppendLine("check_guidelines reports what a document makes of the AutomationML library conventions, " +
                         "with the rule behind every finding. It refuses nothing: those are conventions, not the standard.");
@@ -41,6 +41,8 @@ public static class ServerInstructions
                             "was, and an edit that would break the schema or leave a reference dangling is refused. Use " +
                             "check_references to find what is broken and the same call to repair it. Preview first here " +
                             "as well, and show the user the diff. " +
+                            "A process of VDI 3682 is written with write_fpb_process, not with write_aml_document: you name " +
+                            "the states, operators and resources and the server renders and arranges the FPD. " +
                             $"Writable directories: {options.WriteRootsDescription}.");
         if (options.Roots.Count > 0)
             text.AppendLine($"Readable directories: {options.RootsDescription}.");
