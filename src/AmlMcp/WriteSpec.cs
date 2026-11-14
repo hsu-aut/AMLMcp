@@ -214,6 +214,7 @@ public static class WriteSpec
                     faults.Add($"An interface of '{path}' is without a name.");
                 NoSlash(@interface.Name, $"The interface of '{path}' called", faults);
                 Names(@interface.Attributes, $"{path}/{@interface.Name}", faults);
+                References(@interface.Attributes, $"{path}/{@interface.Name}", references);
             }
             Walk(child.Children, path, elements, mirrors, references, faults);
         }

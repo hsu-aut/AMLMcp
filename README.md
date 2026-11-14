@@ -161,7 +161,7 @@ A flow exists because an operator names a state, with `flow` set to `normal` (th
 `alternative`. `library` is the FPD library file (`VDI_FPD_DomainLibrary_v0.7.aml`) or the directory that
 holds it; the three libraries it refers to have to lie beside it, and all of them inside a `--root`
 directory. Which class plays which part is read from
-[`src/AmlMcp/packs/vdi3682/pack.json`](src/AmlMcp/packs/vdi3682/pack.json), so no name of the library is
+[`src/AmlMcp/packs/vdi3682/pack.json`](src/AmlMcp/packs/vdi3682/pack.json), so no class name of the library is
 written in the code. This is part A of the VDI 3682 stage: checking a process against the rule catalogue and
 decomposing an operator come later.
 

@@ -12,7 +12,7 @@ It reads AutomationML files and answers questions about them over stdio, opens n
 connection, and runs with the rights of the user who started it. It writes in two places, both of
 which the operator has to switch on: the file given with `--select`, which holds the element an
 editor should show and next to which the editor answers, and a document written with
-`write_aml_document` below a directory given with `--write`.
+`write_aml_document`, `write_fpb_process` or `edit_aml_document` below a directory given with `--write`.
 
 Three things follow from that, and all three are the operator's decision:
 

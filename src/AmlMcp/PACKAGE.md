@@ -32,7 +32,7 @@ a document makes of the AutomationML library conventions and refuses nothing, `s
 AutomationML Editor panel and is refused without it, `write_aml_document`, which creates a
 document from a description, `write_fpb_process`, which writes a VDI 3682 process from its states,
 operators and resources, and `edit_aml_document`, which changes an existing one through a list
-of operations, applied all or none. Both validate the result against the CAEX 3.0 schema and need a
+of operations, applied all or none. All three validate the result against the CAEX 3.0 schema and need a
 directory given with `--write`; an edit leaves every byte it did not touch alone. Each returns readable text and `structuredContent` next to it.
 
 Documentation and examples: [github.com/hsu-aut/AMLMcp](https://github.com/hsu-aut/AMLMcp).

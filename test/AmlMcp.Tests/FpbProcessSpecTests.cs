@@ -108,4 +108,49 @@ public sealed class FpbProcessSpecTests
             new[] { new FpbOperatorSpec("Op", new[] { new FpbFlowSpec("B") }, Array.Empty<FpbFlowSpec>()) });
         Assert.True(Faults(spec).Count >= 3);
     }
+
+    [Fact]
+    public void The_same_state_taken_twice_by_one_operator_is_a_fault()
+    {
+        var spec = Sound() with { Operators = new[] { new FpbOperatorSpec("Drill",
+            new[] { new FpbFlowSpec("Blank"), new FpbFlowSpec("blank", "parallel") }, new[] { new FpbFlowSpec("Drilled blank") }) } };
+        var fault = Assert.Single(Faults(spec));
+        Assert.Contains("Drill", fault);
+        Assert.Contains("twice", fault);
+    }
+
+    [Fact]
+    public void The_same_state_given_twice_by_one_operator_is_a_fault()
+    {
+        var spec = Sound() with { Operators = new[] { new FpbOperatorSpec("Drill",
+            new[] { new FpbFlowSpec("Blank") }, new[] { new FpbFlowSpec("Drilled blank"), new FpbFlowSpec("Drilled blank") }) } };
+        Assert.Contains("twice", Assert.Single(Faults(spec)));
+    }
+
+    [Fact]
+    public void The_same_resource_used_twice_by_one_operator_is_a_fault()
+    {
+        var spec = Sound() with { Operators = new[] { new FpbOperatorSpec("Drill", new[] { new FpbFlowSpec("Blank") },
+            new[] { new FpbFlowSpec("Drilled blank") }, new[] { "Drill press", "Drill press" }) } };
+        Assert.Contains("twice", Assert.Single(Faults(spec)));
+    }
+
+    [Fact]
+    public void A_state_may_be_taken_and_given_by_one_operator_which_is_a_loop()
+    {
+        var spec = Sound() with { Operators = new[] { new FpbOperatorSpec("Drill",
+            new[] { new FpbFlowSpec("Blank"), new FpbFlowSpec("Power") }, new[] { new FpbFlowSpec("Drilled blank"), new FpbFlowSpec("Power") }) } };
+        Assert.Empty(Faults(spec));
+    }
+
+    [Fact]
+    public void The_fallback_name_of_the_system_limit_is_never_a_name_that_is_taken()
+    {
+        var spec = new FpbProcessSpec("Wash", "lib.aml",
+            new[] { new FpbStateSpec("Wash system limit", "Product"), new FpbStateSpec("Wash system limit 2", "Product") },
+            new[] { new FpbOperatorSpec("Wash", new[] { new FpbFlowSpec("Wash system limit") }, new[] { new FpbFlowSpec("Wash system limit 2") }) });
+        var name = FpbSpec.SystemLimitName(spec);
+        Assert.DoesNotContain(name, new[] { "Wash", "Wash system limit", "Wash system limit 2" }, StringComparer.OrdinalIgnoreCase);
+        Assert.Empty(Faults(spec));
+    }
 }

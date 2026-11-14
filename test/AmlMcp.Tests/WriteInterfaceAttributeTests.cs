@@ -70,4 +70,24 @@ public sealed class WriteInterfaceAttributeTests
         var cls = Render(spec).Descendants(C + "ExternalInterface").Single();
         Assert.Equal("Pressure", (string?)cls.Element(C + "Attribute")!.Attribute("Name"));
     }
+
+    [Fact]
+    public void A_reference_on_an_interface_attribute_is_checked_like_any_other()
+    {
+        var spec = Spec(new InterfaceSpec("Out", null,
+            new[] { new AttributeSpec("refObj", null, null, null, "Plant/Nowhere", null) }));
+
+        Assert.Contains(WriteSpec.Validate(spec), f => f.Contains("Plant/Nowhere"));
+    }
+
+    [Fact]
+    public void A_reference_on_an_interface_attribute_brings_the_attribute_type_it_needs()
+    {
+        var spec = Spec(new InterfaceSpec("Out", null,
+            new[] { new AttributeSpec("refObj", null, null, null, "Plant/Pump", null) }));
+
+        Assert.Empty(WriteSpec.Validate(spec));
+        var completed = SpecCompletion.Complete(spec);
+        Assert.Contains(completed.Libraries!, l => l.Name == "AmlMcpReferenceLib" && l.Kind == "AttributeType");
+    }
 }

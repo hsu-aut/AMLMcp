@@ -83,6 +83,7 @@ public static class SpecCompletion
                 Interfaces = c.Interfaces?.Select(i => i with
                 {
                     Class = Resolve(i.Class, InterfaceLib, "InterfaceClass", known, added),
+                    Attributes = Attributes(i.Attributes, known, added, declaredReference: false),
                 }).ToList(),
             }).ToList(),
         };
@@ -100,6 +101,7 @@ public static class SpecCompletion
             Interfaces = element.Interfaces?.Select(i => i with
             {
                 Class = Resolve(i.Class, InterfaceLib, "InterfaceClass", known, added),
+                Attributes = Attributes(i.Attributes, known, added, declaredReference),
             }).ToList(),
             Attributes = Attributes(element.Attributes, known, added, declaredReference),
             Children = Rewrite(element.Children, known, added, declaredReference),

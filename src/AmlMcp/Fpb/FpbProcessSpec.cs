@@ -37,7 +37,11 @@ public static class FpbSpec
         var taken = (spec.States ?? Array.Empty<FpbStateSpec>()).Select(s => s.Name)
             .Concat((spec.Operators ?? Array.Empty<FpbOperatorSpec>()).Select(o => o.Name))
             .Concat((spec.Resources ?? Array.Empty<FpbResourceSpec>()).Select(r => r.Name));
-        return taken.Contains(spec.Name, StringComparer.OrdinalIgnoreCase) ? $"{spec.Name} system limit" : spec.Name;
+        if (!taken.Contains(spec.Name, StringComparer.OrdinalIgnoreCase)) return spec.Name;
+        var all = taken.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = $"{spec.Name} system limit";
+        for (var n = 2; all.Contains(name); n++) name = $"{spec.Name} system limit {n}";
+        return name;
     }
 
     /// <summary>
@@ -105,6 +109,9 @@ public static class FpbSpec
             foreach (var used in op.Uses ?? Array.Empty<string>())
                 if (!declaredResources.Contains(used ?? ""))
                     faults.Add($"Operator '{op.Name}' uses the resource '{used}', which the description does not declare.");
+            foreach (var twice in (op.Uses ?? Array.Empty<string>()).Where(u => u is not null)
+                         .GroupBy(u => u, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+                faults.Add($"Operator '{op.Name}' uses the resource '{twice.Key}' twice. One usage is one line in the diagram.");
             if (!string.IsNullOrWhiteSpace(op.Part))
                 faults.Add($"Operator '{op.Name}' names the part '{op.Part}'. Using a stored part comes with Part C.");
         }
@@ -114,6 +121,10 @@ public static class FpbSpec
     private static void Flows(FpbOperatorSpec op, string verb, IReadOnlyList<FpbFlowSpec>? flows,
                               HashSet<string> declared, List<string> faults)
     {
+        // Two flows between the same two ends are one connection drawn twice, which FPB.js reports as C5.
+        foreach (var twice in (flows ?? Array.Empty<FpbFlowSpec>()).Where(f => f.State is not null)
+                     .GroupBy(f => f.State, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            faults.Add($"Operator '{op.Name}' {verb} the state '{twice.Key}' twice. One flow is one line in the diagram.");
         foreach (var flow in flows ?? Array.Empty<FpbFlowSpec>())
         {
             if (!declared.Contains(flow.State ?? ""))
