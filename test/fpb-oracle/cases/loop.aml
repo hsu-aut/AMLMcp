@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CAEXFile SchemaVersion="3.0" FileName="loop.aml" xmlns="http://www.dke.de/CAEX">
   <SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
-  <SourceDocumentInformation OriginName="aml-mcp" OriginID="aml-mcp" OriginVersion="0.2.0.0" OriginVendor="AutomationML MCP server" LastWritingDateTime="2026-11-14T16:16:24Z" />
+  <SourceDocumentInformation OriginName="aml-mcp" OriginID="aml-mcp" OriginVersion="0.2.0.0" OriginVendor="AutomationML MCP server" LastWritingDateTime="2026-11-14T19:10:42Z" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/VDI_FPD_DomainLibrary_v0.7.aml" Alias="VDI_FPD" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/AutomationML_Base_Libraries_AMLEd2_2.11.0.aml" Alias="AutomationMLBaseLibrariesAMLEd22_11_0" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/AutomationML_ObjectReferences_AttributeTypeLib_AMLEd2_1.1.1-beta.aml" Alias="ObjectReferences" />
@@ -133,6 +133,46 @@
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
               <Value>275</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_1" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>485</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>290</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_2" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>608</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>290</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_3" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>608</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>105</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_4" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>510</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>105</Value>
+              </Attribute>
             </Attribute>
           </Attribute>
         </ExternalInterface>
@@ -267,6 +307,46 @@
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
               <Value>200</Value>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_1" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>510</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>215</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_2" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>598</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>215</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_3" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>598</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>330</Value>
+              </Attribute>
+            </Attribute>
+          </Attribute>
+          <Attribute Name="Waypoint_4" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint">
+            <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
+              <Attribute Name="x" AttributeDataType="xs:double">
+                <Value>485</Value>
+              </Attribute>
+              <Attribute Name="y" AttributeDataType="xs:double">
+                <Value>330</Value>
+              </Attribute>
             </Attribute>
           </Attribute>
         </ExternalInterface>

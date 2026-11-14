@@ -29,6 +29,7 @@
     "characteristic": "VDI_FPD_AttributeTypeLib/FPD_Characteristic",
     "viewInformation": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds",
     "position": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point",
-    "portCoordinate": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point"
+    "portCoordinate": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Point",
+    "waypoint": "OMG_DD@OMG_DD_AttributeTypeLib/DD_Waypoint"
   }
 }

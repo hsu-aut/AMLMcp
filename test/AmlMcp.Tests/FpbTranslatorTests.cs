@@ -42,6 +42,135 @@ public sealed class FpbTranslatorTests : IDisposable
         Assert.Equal(Top(drill), PortY(Interfaces(drill, "FPD_FlowIn").First()));
     }
 
+    // --- a flow that runs back up -------------------------------------------------------------
+
+    private static FpbProcessSpec Washing() => new("Washing", "lib.aml",
+        new[] { "Dirty", "Water", "Clean" }.Select(n => new FpbStateSpec(n, "Product")).ToArray(),
+        new[] { new FpbOperatorSpec("Wash", F("Dirty", "Water"), F("Water", "Clean")) });
+
+    private static FpbProcessSpec Cycle() => new("Cycle", "lib.aml",
+        new[] { "Raw", "Dirty", "Clean" }.Select(n => new FpbStateSpec(n, "Product")).ToArray(),
+        new[]
+        {
+            new FpbOperatorSpec("Wash", F("Raw", "Clean"), F("Dirty")),
+            new FpbOperatorSpec("Rinse", F("Dirty"), F("Clean")),
+        });
+
+    private static double Num(XElement e, params string[] path)
+    {
+        var a = Attr(e, path[0])!;
+        for (var i = 1; i < path.Length; i++) a = Attr(a, path[i])!;
+        return double.Parse((string)a.Element(C + "Value")!, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static IEnumerable<XElement> WaypointsOf(XElement port) =>
+        port.Elements(C + "Attribute").Where(a => ((string?)a.Attribute("Name") ?? "").StartsWith("Waypoint_"));
+
+    /// <summary>
+    /// A flow into an operator that lies above the state it comes from cannot be a straight
+    /// line: it would run through the states and operators in between. It gets bend points
+    /// on its out interface, which is where FPB.js reads them.
+    /// </summary>
+    [Theory]
+    [InlineData("washing")]
+    [InlineData("cycle")]
+    public void A_flow_that_runs_back_up_has_bend_points_and_does_not_cross_a_box(string which)
+    {
+        var spec = which == "washing" ? Washing() : Cycle();
+        var process = Process(Render(spec));
+        var elements = process.Elements(C + "InternalElement").Where(e => Attr(e, "ViewInformation") is not null).ToList();
+        var limitName = FpbSpec.SystemLimitName(spec);
+        var boxes = elements.Where(e => (string?)e.Attribute("Name") != limitName)
+            .Select(e => (Name: (string)e.Attribute("Name")!,
+                          X: Num(e, "ViewInformation", "position", "x"), Y: Num(e, "ViewInformation", "position", "y"),
+                          W: Num(e, "ViewInformation", "width"), H: Num(e, "ViewInformation", "height"))).ToList();
+
+        var withBends = elements.SelectMany(e => e.Elements(C + "ExternalInterface")).Where(i => WaypointsOf(i).Any()).ToList();
+        Assert.NotEmpty(withBends);
+
+        foreach (var port in withBends)
+        {
+            var link = process.Descendants(C + "InternalLink").Single(l => (string?)l.Attribute("RefPartnerSideA") == (string?)port.Attribute("ID"));
+            var target = elements.SelectMany(e => e.Elements(C + "ExternalInterface"))
+                .Single(i => (string?)i.Attribute("ID") == (string?)link.Attribute("RefPartnerSideB"));
+            var points = new List<(double X, double Y)> { (Num(port, "PortCoordinate", "x"), Num(port, "PortCoordinate", "y")) };
+            points.AddRange(WaypointsOf(port).OrderBy(a => int.Parse(((string)a.Attribute("Name")!)["Waypoint_".Length..]))
+                .Select(a => (Num(a, "position", "x"), Num(a, "position", "y"))));
+            points.Add((Num(target, "PortCoordinate", "x"), Num(target, "PortCoordinate", "y")));
+
+            for (var k = 0; k + 1 < points.Count; k++)
+            {
+                var (x1, y1) = points[k];
+                var (x2, y2) = points[k + 1];
+                Assert.True(x1 == x2 || y1 == y2, "every segment of a route is horizontal or vertical");
+                foreach (var b in boxes)
+                {
+                    var inside = Math.Max(Math.Min(x1, x2), b.X) < Math.Min(Math.Max(x1, x2), b.X + b.W) ||
+                                 (x1 == x2 && x1 > b.X && x1 < b.X + b.W);
+                    var insideY = Math.Max(Math.Min(y1, y2), b.Y) < Math.Min(Math.Max(y1, y2), b.Y + b.H) ||
+                                  (y1 == y2 && y1 > b.Y && y1 < b.Y + b.H);
+                    Assert.False(inside && insideY, $"segment {k} of the route crosses {b.Name}");
+                }
+            }
+        }
+    }
+
+    /// <summary>No flow, straight or bent, is drawn through an element that is not one of its two ends.</summary>
+    [Theory]
+    [InlineData("washing")]
+    [InlineData("cycle")]
+    [InlineData("sound")]
+    public void No_flow_is_drawn_through_an_element_that_is_not_one_of_its_ends(string which)
+    {
+        var spec = which == "washing" ? Washing() : which == "cycle" ? Cycle() : FpbProcessSpecTests.Sound();
+        var process = Process(Render(spec));
+        var limitName = FpbSpec.SystemLimitName(spec);
+        var elements = process.Elements(C + "InternalElement")
+            .Where(e => Attr(e, "ViewInformation") is not null && (string?)e.Attribute("Name") != limitName).ToList();
+        var ports = elements.SelectMany(e => e.Elements(C + "ExternalInterface").Select(i => (Port: i, Owner: e))).ToList();
+
+        foreach (var link in process.Descendants(C + "InternalLink"))
+        {
+            var a = ports.Single(p => (string?)p.Port.Attribute("ID") == (string?)link.Attribute("RefPartnerSideA"));
+            var b = ports.Single(p => (string?)p.Port.Attribute("ID") == (string?)link.Attribute("RefPartnerSideB"));
+            var points = new List<(double X, double Y)> { (Num(a.Port, "PortCoordinate", "x"), Num(a.Port, "PortCoordinate", "y")) };
+            points.AddRange(WaypointsOf(a.Port).OrderBy(w => int.Parse(((string)w.Attribute("Name")!)["Waypoint_".Length..]))
+                .Select(w => (Num(w, "position", "x"), Num(w, "position", "y"))));
+            points.Add((Num(b.Port, "PortCoordinate", "x"), Num(b.Port, "PortCoordinate", "y")));
+
+            foreach (var other in elements.Where(e => e != a.Owner && e != b.Owner))
+            {
+                var (bx, by) = (Num(other, "ViewInformation", "position", "x"), Num(other, "ViewInformation", "position", "y"));
+                var (bw, bh) = (Num(other, "ViewInformation", "width"), Num(other, "ViewInformation", "height"));
+                for (var k = 0; k + 1 < points.Count; k++)
+                    Assert.False(Crosses(points[k], points[k + 1], bx, by, bw, bh),
+                        $"{(string?)link.Attribute("Name")} crosses {(string?)other.Attribute("Name")}");
+            }
+        }
+    }
+
+    /// <summary>Whether the segment runs through the inside of the box (Liang-Barsky on the box shrunk by a pixel).</summary>
+    private static bool Crosses((double X, double Y) p, (double X, double Y) q, double x, double y, double w, double h)
+    {
+        double x0 = x + 1, x1 = x + w - 1, y0 = y + 1, y1 = y + h - 1;
+        double t0 = 0, t1 = 1, dx = q.X - p.X, dy = q.Y - p.Y;
+        foreach (var (d, lo) in new[] { (-dx, p.X - x0), (dx, x1 - p.X), (-dy, p.Y - y0), (dy, y1 - p.Y) })
+        {
+            if (d == 0) { if (lo < 0) return false; continue; }
+            var t = lo / d;
+            if (d < 0) { if (t > t1) return false; t0 = Math.Max(t0, t); }
+            else { if (t < t0) return false; t1 = Math.Min(t1, t); }
+        }
+        return t0 < t1;
+    }
+
+    [Fact]
+    public void A_flow_that_runs_down_has_no_bend_points()
+    {
+        var process = Process(Render(FpbProcessSpecTests.Sound()));
+        Assert.Empty(process.Descendants(C + "Attribute").Where(a => ((string?)a.Attribute("Name") ?? "").StartsWith("Waypoint_")));
+    }
+
     private static XElement Render(FpbProcessSpec spec) =>
         CaexWriter.Document(SpecCompletion.Complete(FpbTranslator.Translate(spec, Pack, LibraryPath)), "written.aml");
 
