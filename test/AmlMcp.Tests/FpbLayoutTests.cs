@@ -23,38 +23,60 @@ public sealed class FpbLayoutTests
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     [Fact]
-    public void An_input_state_lies_left_of_its_operator()
+    public void An_input_state_lies_above_its_operator()
     {
         var a = FpbLayout.Arrange(Chain());
-        Assert.True(a.States["S0"].X + a.States["S0"].Width <= a.Operators["A"].X);
-        Assert.True(a.States["S1"].X + a.States["S1"].Width <= a.Operators["B"].X);
+        Assert.True(a.States["S0"].Y + a.States["S0"].Height <= a.Operators["A"].Y);
+        Assert.True(a.States["S1"].Y + a.States["S1"].Height <= a.Operators["B"].Y);
     }
 
     [Fact]
-    public void An_output_state_lies_right_of_its_operator()
+    public void An_output_state_lies_below_its_operator()
     {
         var a = FpbLayout.Arrange(Chain());
-        Assert.True(a.States["S3"].X + a.States["S3"].Width / 2 >= a.Operators["C"].X + a.Operators["C"].Width);
-        Assert.True(a.States["S1"].X >= a.Operators["A"].X + a.Operators["A"].Width);
+        Assert.True(a.States["S3"].Y + a.States["S3"].Height / 2 >= a.Operators["C"].Y + a.Operators["C"].Height);
+        Assert.True(a.States["S1"].Y >= a.Operators["A"].Y + a.Operators["A"].Height);
     }
 
     [Fact]
-    public void In_a_chain_every_operator_lies_right_of_the_one_before()
+    public void In_a_chain_every_operator_lies_below_the_one_before()
     {
         var a = FpbLayout.Arrange(Chain());
-        Assert.True(a.Operators["A"].X + a.Operators["A"].Width <= a.Operators["B"].X);
-        Assert.True(a.Operators["B"].X + a.Operators["B"].Width <= a.Operators["C"].X);
+        Assert.True(a.Operators["A"].Y + a.Operators["A"].Height <= a.Operators["B"].Y);
+        Assert.True(a.Operators["B"].Y + a.Operators["B"].Height <= a.Operators["C"].Y);
+    }
+
+    /// <summary>
+    /// FPB.js rule B6 and its helper checkIfOnSystemBorder: the states that enter and leave the
+    /// limit have their centre on the upper or the lower border, within 30.
+    /// </summary>
+    [Fact]
+    public void Boundary_states_sit_on_the_upper_and_the_lower_border()
+    {
+        foreach (var spec in new[] { Chain(), Loop(), Fork(), LoopWithOutput() })
+        {
+            var a = FpbLayout.Arrange(spec);
+            var l = a.SystemLimit;
+            var inputs = spec.Operators.SelectMany(o => o.Inputs).Select(f => f.State).ToHashSet();
+            var made = spec.Operators.SelectMany(o => o.Outputs).Select(f => f.State).ToHashSet();
+            foreach (var s in spec.States)
+            {
+                var centre = a.States[s.Name].Y + a.States[s.Name].Height / 2;
+                if (!made.Contains(s.Name)) Assert.True(Math.Abs(centre - l.Y) <= 30, $"{spec.Name} {s.Name} enters");
+                else if (!inputs.Contains(s.Name)) Assert.True(Math.Abs(centre - (l.Y + l.Height)) <= 30, $"{spec.Name} {s.Name} leaves");
+            }
+        }
     }
 
     [Fact]
-    public void A_resource_lies_below_its_operator_and_outside_the_system_limit()
+    public void A_resource_lies_beside_its_operator_and_outside_the_system_limit()
     {
         var a = FpbLayout.Arrange(Chain());
         var press = a.Resources["Press"];
         var limit = a.SystemLimit;
-        Assert.True(press.Y >= a.Operators["B"].Y + a.Operators["B"].Height);
         Assert.False(Overlap(press, limit));
-        Assert.True(press.Y >= limit.Y + limit.Height);
+        Assert.True(press.X >= limit.X + limit.Width);
+        Assert.True(press.Y < a.Operators["B"].Y + a.Operators["B"].Height && press.Y + press.Height > a.Operators["B"].Y);
     }
 
     [Fact]

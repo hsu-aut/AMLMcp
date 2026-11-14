@@ -80,12 +80,12 @@ describe('FPB.js reads what the server wrote as the plan that was described', ()
       for (const v of m.visual.filter((x) => x.waypoints)) expect(v.waypoints.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('puts boundary states on the edge of the system limit', async () => {
+    it('puts boundary states on the upper and lower border of the system limit', async () => {
       const m = readModel((await load()).model);
       const box = m.visual.find((v) => v.id === m.limit.id);
-      const centre = (n) => { const v = m.visual.find((x) => x.id === m.states.find((s) => s.name === n).id); return v.x + v.width / 2; };
-      for (const n of expected.boundaryIn) expect(centre(n)).toBeCloseTo(box.x, 0);
-      for (const n of expected.boundaryOut) expect(centre(n)).toBeCloseTo(box.x + box.width, 0);
+      const centre = (n) => { const v = m.visual.find((x) => x.id === m.states.find((s) => s.name === n).id); return v.y + v.height / 2; };
+      for (const n of expected.boundaryIn) expect(centre(n)).toBeCloseTo(box.y, 0);
+      for (const n of expected.boundaryOut) expect(centre(n)).toBeCloseTo(box.y + box.height, 0);
     });
   });
 });

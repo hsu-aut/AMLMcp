@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CAEXFile SchemaVersion="3.0" FileName="two-producers.aml" xmlns="http://www.dke.de/CAEX">
   <SuperiorStandardVersion>AutomationML 2.10</SuperiorStandardVersion>
-  <SourceDocumentInformation OriginName="aml-mcp" OriginID="aml-mcp" OriginVersion="0.2.0.0" OriginVendor="AutomationML MCP server" LastWritingDateTime="2026-11-14T12:46:12Z" />
+  <SourceDocumentInformation OriginName="aml-mcp" OriginID="aml-mcp" OriginVersion="0.2.0.0" OriginVendor="AutomationML MCP server" LastWritingDateTime="2026-11-14T16:04:48Z" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/VDI_FPD_DomainLibrary_v0.7.aml" Alias="VDI_FPD" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/AutomationML_Base_Libraries_AMLEd2_2.11.0.aml" Alias="AutomationMLBaseLibrariesAMLEd22_11_0" />
   <ExternalReference Path="../../AmlMcp.Tests/fixtures/fpd/AutomationML_ObjectReferences_AttributeTypeLib_AMLEd2_1.1.1-beta.aml" Alias="ObjectReferences" />
@@ -36,10 +36,10 @@
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
-            <Value>350</Value>
+            <Value>460</Value>
           </Attribute>
           <Attribute Name="height" AttributeDataType="xs:double">
-            <Value>320</Value>
+            <Value>220</Value>
           </Attribute>
         </Attribute>
         <RoleRequirements RefBaseRoleClassPath="VDI_FPD@VDI_FPD_RoleClassLib/FPD_SystemLimit" />
@@ -66,10 +66,10 @@
         <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds">
           <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>325</Value>
+              <Value>460</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>125</Value>
+              <Value>25</Value>
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
@@ -82,10 +82,10 @@
         <ExternalInterface Name="FPD_FlowOut" ID="{82b088f1-8d2c-8985-aeaa-aef1de9b7e91}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>375</Value>
+              <Value>510</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>150</Value>
+              <Value>50</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
@@ -113,10 +113,10 @@
         <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds">
           <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>325</Value>
+              <Value>650</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>245</Value>
+              <Value>25</Value>
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
@@ -129,10 +129,10 @@
         <ExternalInterface Name="FPD_FlowOut" ID="{7786b621-52b3-842b-ba6e-f0c8bc3e601e}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>375</Value>
+              <Value>700</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>270</Value>
+              <Value>50</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
@@ -160,10 +160,10 @@
         <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds">
           <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>675</Value>
+              <Value>460</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>125</Value>
+              <Value>245</Value>
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
@@ -176,20 +176,20 @@
         <ExternalInterface Name="FPD_FlowIn" ID="{5725aed3-370e-8e27-88c8-ee6d4494f579}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>675</Value>
+              <Value>460</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>150</Value>
+              <Value>270</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
         <ExternalInterface Name="FPD_FlowIn_2" ID="{a3b21db7-7fe2-8bc5-9aba-9a70ae293f24}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>675</Value>
+              <Value>460</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>150</Value>
+              <Value>270</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
@@ -217,10 +217,10 @@
         <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds">
           <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>450</Value>
+              <Value>410</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>110</Value>
+              <Value>120</Value>
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
@@ -233,20 +233,20 @@
         <ExternalInterface Name="FPD_FlowIn" ID="{fc6e89e5-0bd0-8d43-8ec8-bf212ab62670}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>450</Value>
+              <Value>410</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>150</Value>
+              <Value>160</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
         <ExternalInterface Name="FPD_FlowOut" ID="{cf041f65-b7fa-809b-851b-a6c310eb6c10}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>600</Value>
+              <Value>560</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>150</Value>
+              <Value>160</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
@@ -274,10 +274,10 @@
         <Attribute Name="ViewInformation" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Bounds">
           <Attribute Name="position" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>450</Value>
+              <Value>600</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>230</Value>
+              <Value>120</Value>
             </Attribute>
           </Attribute>
           <Attribute Name="width" AttributeDataType="xs:double">
@@ -290,20 +290,20 @@
         <ExternalInterface Name="FPD_FlowIn" ID="{e64aa87c-d641-8ee6-a9d7-7868285067d9}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowIn">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>450</Value>
+              <Value>600</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>270</Value>
+              <Value>160</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
         <ExternalInterface Name="FPD_FlowOut" ID="{892267aa-62d8-8798-a4b4-d6725f1238ad}" RefBaseClassPath="VDI_FPD@VDI_FPD_InterfaceClassLib/FPD_FlowOut">
           <Attribute Name="PortCoordinate" AttributeDataType="xs:string" RefAttributeType="OMG_DD@OMG_DD_AttributeTypeLib/DD_Point">
             <Attribute Name="x" AttributeDataType="xs:double">
-              <Value>600</Value>
+              <Value>750</Value>
             </Attribute>
             <Attribute Name="y" AttributeDataType="xs:double">
-              <Value>270</Value>
+              <Value>160</Value>
             </Attribute>
           </Attribute>
         </ExternalInterface>
