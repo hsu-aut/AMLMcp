@@ -1,0 +1,215 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace AmlMcp.Tests;
+
+public sealed class FpbReaderTests
+{
+    private static readonly XNamespace C = AmlModel.C;
+    private const string LibraryPath = "lib/VDI_FPD_DomainLibrary_v0.7.aml";
+    private static FpbPack Pack => FpbPack.Default();
+
+    private static XElement Render(FpbProcessSpec spec) =>
+        CaexWriter.Document(SpecCompletion.Complete(FpbTranslator.Translate(spec, Pack, LibraryPath)), "written.aml");
+
+    private static IReadOnlyList<FpbProcessView> Read(XElement root) =>
+        FpbReader.Read(FpbTestDocuments.Model(root), Pack);
+
+    private static FpbProcessView ReadSound() => Read(Render(FpbProcessSpecTests.Sound())).Single();
+
+    private static XElement Find(XElement root, string name) =>
+        root.Descendants(C + "InternalElement").First(e => (string?)e.Attribute("Name") == name);
+
+    private static XElement? Attr(XElement e, string name) =>
+        e.Elements(C + "Attribute").FirstOrDefault(a => (string?)a.Attribute("Name") == name);
+
+    [Fact]
+    public void A_written_process_is_read_back_as_its_parts()
+    {
+        var v = ReadSound();
+        Assert.Equal("Drilling", v.Process.Name);
+        Assert.Single(v.SystemLimits);
+        Assert.Equal(3, v.States.Count);
+        Assert.Single(v.Operators);
+        Assert.Single(v.Resources);
+        Assert.Equal(3, v.Flows.Count);
+        Assert.Single(v.Usages);
+        Assert.Equal("product", v.States.Single(s => s.Name == "Blank").Part);
+        Assert.Equal("energy", v.States.Single(s => s.Name == "Power").Part);
+    }
+
+    [Fact]
+    public void A_flow_goes_from_its_out_end_to_its_in_end()
+    {
+        var v = ReadSound();
+        var flow = v.Flows.Single(f => f.Source.Name == "Blank");
+        Assert.Equal("Drill", flow.Target.Name);
+        Assert.Equal("normal", flow.Kind);
+        var usage = v.Usages.Single();
+        Assert.Equal("usage", usage.Kind);
+    }
+
+    [Fact]
+    public void A_flow_is_directed_even_when_the_link_is_written_the_other_way_round()
+    {
+        var root = Render(FpbProcessSpecTests.Sound());
+        foreach (var l in root.Descendants(C + "InternalLink"))
+        {
+            var a = l.Attribute("RefPartnerSideA")!; var b = l.Attribute("RefPartnerSideB")!;
+            var t = a.Value; a.Value = b.Value; b.Value = t;
+        }
+        var v = Read(root).Single();
+        Assert.Equal("Blank", v.Flows.Single(f => f.Target.Name == "Drill" && f.Source.Part == "product" && f.Source.Name == "Blank").Source.Name);
+        Assert.Equal(3, v.Flows.Count);
+    }
+
+    [Fact]
+    public void Geometry_and_identification_are_read()
+    {
+        var drill = ReadSound().Operators.Single();
+        Assert.NotNull(drill.Bounds);
+        Assert.Equal(150, drill.Bounds!.Width);
+        Assert.Equal(80, drill.Bounds.Height);
+        Assert.False(string.IsNullOrEmpty(drill.UniqueIdent));
+        Assert.Equal("1", drill.Version);
+        Assert.Equal("0", drill.Revision);
+        Assert.Equal("Drill", drill.ShortName);
+    }
+
+    [Fact]
+    public void An_object_without_ViewInformation_has_no_bounds()
+    {
+        var root = Render(FpbProcessSpecTests.Sound());
+        Attr(Find(root, "Drill"), "ViewInformation")!.Remove();
+        var v = Read(root).Single();
+        Assert.Null(v.Operators.Single().Bounds);
+        Assert.NotNull(v.States.First().Bounds);
+    }
+
+    [Fact]
+    public void A_link_with_an_unresolved_end_is_not_a_connection()
+    {
+        var root = Render(FpbProcessSpecTests.Sound());
+        var link = root.Descendants(C + "InternalLink").First();
+        link.Attribute("RefPartnerSideB")!.Value = "no-such-interface";
+        var v = Read(root).Single();
+        Assert.Equal(3, v.Flows.Count + v.Usages.Count);
+    }
+
+    [Fact]
+    public void An_interface_of_an_unknown_class_is_not_a_connection()
+    {
+        var root = Render(FpbProcessSpecTests.Sound());
+        var link = root.Descendants(C + "InternalLink").First();
+        var id = (string)link.Attribute("RefPartnerSideA")!;
+        root.Descendants(C + "ExternalInterface").First(i => (string?)i.Attribute("ID") == id)
+            .SetAttributeValue("RefBaseClassPath", "Elsewhere@Lib/Other");
+        var v = Read(root).Single();
+        Assert.Equal(3, v.Flows.Count + v.Usages.Count);
+    }
+
+    [Fact]
+    public void A_document_without_a_process_reads_as_no_processes()
+    {
+        var root = new XElement(C + "CAEXFile", new XAttribute("FileName", "x.aml"), new XAttribute("SchemaVersion", "3.0"),
+            new XElement(C + "InstanceHierarchy", new XAttribute("Name", "H"),
+                new XElement(C + "InternalElement", new XAttribute("Name", "Plain"), new XAttribute("ID", "1"))));
+        Assert.Empty(Read(root));
+    }
+
+    [Fact]
+    public void A_decomposition_is_read_from_refProcess_and_refObj()
+    {
+        var views = Read(FpbTestDocuments.Decomposed());
+        var parent = views.Single(v => v.Process.Name == "Parent");
+        var child = views.Single(v => v.Process.Name == "Child");
+        Assert.Equal("Drill", child.ParentOperator!.Name);
+        Assert.Same(parent, child.Parent);
+        var op = parent.Operators.Single();
+        Assert.Same(child, parent.ChildOf[op.Id]);
+        Assert.Equal("p-1-s1", child.States.Single(s => s.Name == "Blank").RefObj);
+        Assert.Equal("c-1", op.RefProcess);
+        Assert.Equal(2, child.Flows.Count);
+    }
+
+    [Fact]
+    public void A_parent_found_only_through_refProcess_is_still_found()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(Find(root, "Child"), "refObj")!.Remove();
+        var views = Read(root);
+        var child = views.Single(v => v.Process.Name == "Child");
+        Assert.Equal("Drill", child.ParentOperator!.Name);
+        Assert.Equal("Parent", child.Parent!.Process.Name);
+    }
+
+    [Fact]
+    public void Ids_with_braces_and_other_case_match()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(Find(root, "Drill"), "refProcess")!.Element(C + "Value")!.Value = "{C-1}";
+        Attr(Find(root, "Child"), "refObj")!.Element(C + "Value")!.Value = "{P-1-O1}";
+        var views = Read(root);
+        var child = views.Single(v => v.Process.Name == "Child");
+        Assert.Equal("Drill", child.ParentOperator!.Name);
+        Assert.Equal(1, views.Single(v => v.Process.Name == "Parent").ChildOf.Count);
+    }
+
+    [Fact]
+    public void A_parent_that_does_not_resolve_leaves_no_parent()
+    {
+        var root = FpbTestDocuments.Decomposed();
+        Attr(Find(root, "Child"), "refObj")!.Element(C + "Value")!.Value = "nowhere";
+        Attr(Find(root, "Drill"), "refProcess")!.Remove();
+        var child = Read(root).Single(v => v.Process.Name == "Child");
+        Assert.Null(child.ParentOperator);
+        Assert.Null(child.Parent);
+    }
+
+    [Fact]
+    public void A_decomposition_that_points_back_at_an_ancestor_does_not_loop()
+    {
+        var p1 = FpbTestDocuments.Obj("process", "P1", "One", 0, 0, 100, 100);
+        var o1 = FpbTestDocuments.Obj("operator", "O1", "Op1", 0, 0, 10, 10, FpbTestDocuments.Attribute("refProcess", "P2"));
+        p1.Add(o1);
+        var p2 = FpbTestDocuments.Obj("process", "P2", "Two", 0, 0, 100, 100);
+        var o2 = FpbTestDocuments.Obj("operator", "O2", "Op2", 0, 0, 10, 10, FpbTestDocuments.Attribute("refProcess", "P1"));
+        p2.Add(o2);
+        var views = Read(FpbTestDocuments.Root(p1, p2));
+        Assert.Equal(2, views.Count);
+        Assert.Contains(views, v => v.Parent is null);
+        Assert.All(views.Where(v => v.Parent is null), v => Assert.Null(v.ParentOperator));
+    }
+
+    [Fact]
+    public void RootId_follows_refObj_and_stops_on_a_cycle()
+    {
+        FpbObject O(string id, string? refObj) =>
+            new(new XElement("x"), "product", id, id, id, null, null, null, null, null, null, refObj, null);
+        var a = O("a", "b"); var b = O("b", "c"); var c = O("c", null);
+        var byId = new[] { a, b, c }.ToDictionary(o => o.Id, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("c", FpbReader.RootId(a, byId));
+        Assert.Equal("c", FpbReader.RootId(c, byId));
+
+        var x = O("x", "y"); var y = O("y", "x");
+        var cyc = new[] { x, y }.ToDictionary(o => o.Id, StringComparer.OrdinalIgnoreCase);
+        var root = FpbReader.RootId(x, cyc);
+        Assert.Contains(root, new[] { "x", "y" });
+
+        var self = O("s", "s");
+        Assert.Equal("s", FpbReader.RootId(self, new Dictionary<string, FpbObject> { ["s"] = self }));
+    }
+
+    [Fact]
+    public void PartOf_and_FlowOf_map_pack_classes()
+    {
+        var pack = Pack;
+        Assert.Equal("operator", pack.PartOf(pack.LibraryAlias + "@" + pack.ClassOf("operator")));
+        Assert.Null(pack.PartOf(null));
+        Assert.Null(pack.PartOf("X@Lib/Other"));
+        Assert.Equal(("normal", true), pack.FlowOf(pack.Flow("normal").Out));
+        Assert.Equal(("alternative", false), pack.FlowOf("A@" + pack.Flow("alternative").In));
+        Assert.Equal(("usage", true), pack.FlowOf(pack.Flow("usage").In));
+        Assert.Null(pack.FlowOf("Lib/Other"));
+    }
+}

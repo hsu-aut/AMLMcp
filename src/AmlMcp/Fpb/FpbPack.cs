@@ -69,6 +69,32 @@ public sealed class FpbPack
                            dependencies, parts, flows, types);
     }
 
+    /// <summary>The part whose class the path names, once its alias is stripped; null when the pack knows none.</summary>
+    public string? PartOf(string? classPath)
+    {
+        if (string.IsNullOrWhiteSpace(classPath)) return null;
+        var plain = AmlModel.SplitClassPath(classPath).Plain;
+        foreach (var (part, (cls, _)) in _parts)
+            if (string.Equals(cls, plain, StringComparison.Ordinal)) return part;
+        return null;
+    }
+
+    /// <summary>
+    /// The kind of flow an interface class carries and whether the interface is its out side; for a
+    /// usage both sides count as out. Null when the pack knows no such interface class.
+    /// </summary>
+    public (string Kind, bool Out)? FlowOf(string? interfaceClassPath)
+    {
+        if (string.IsNullOrWhiteSpace(interfaceClassPath)) return null;
+        var plain = AmlModel.SplitClassPath(interfaceClassPath).Plain;
+        foreach (var (kind, flow) in _flows)
+        {
+            if (string.Equals(flow.Out, plain, StringComparison.Ordinal)) return (kind, true);
+            if (string.Equals(flow.In, plain, StringComparison.Ordinal)) return (kind, false);
+        }
+        return null;
+    }
+
     public string ClassOf(string part) => Part(part).Class;
 
     public string RoleOf(string part) => Part(part).Role;
