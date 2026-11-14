@@ -7,5 +7,5 @@ The importer and `amlengine-js` are loaded from an FPB.js checkout; nothing in F
     npm install
     FPBJS_DIR=C:/Dev/02_VDI3682/FPB.JS npx vitest run
 
-`FPBJS_DIR` defaults to `../../../FPB.JS` relative to this folder. It runs under vitest because the importer's
+`FPBJS_DIR` defaults to `../../../../FPB.JS` relative to this folder. It runs under vitest because the importer's
 own imports have no file extensions, which plain Node does not resolve. It runs locally only, not in CI.

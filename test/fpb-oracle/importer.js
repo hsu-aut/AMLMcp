@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 // amlengine-js would give a second CAEXDocument class and the importer's instanceof
 // checks would fail without a message.
 const here = path.dirname(fileURLToPath(import.meta.url));
-const fpbjs = path.resolve(process.env.FPBJS_DIR ?? path.join(here, '../../../FPB.JS'));
+const fpbjs = path.resolve(process.env.FPBJS_DIR ?? path.join(here, '../../../../FPB.JS'));
 const load = (p) => import(/* @vite-ignore */ pathToFileURL(p).href);
 
 export async function importPlan(amlPath) {
